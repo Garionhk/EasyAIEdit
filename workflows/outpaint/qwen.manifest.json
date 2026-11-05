@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "tool": "outpaint",
+  "engine": "qwen",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "lora_outpaint_strength": [
+      "lora_outpaint",
+      "strength_model"
+    ],
+    "image_in": [
+      "canvas",
+      "image"
+    ],
+    "pad_left": [
+      "canvas",
+      "pad_left"
+    ],
+    "pad_top": [
+      "canvas",
+      "pad_top"
+    ],
+    "pad_right": [
+      "canvas",
+      "pad_right"
+    ],
+    "pad_bottom": [
+      "canvas",
+      "pad_bottom"
+    ],
+    "megapixels": [
+      "canvas",
+      "megapixels"
+    ],
+    "prompt": [
+      "describe",
+      "prompt"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {
+    "use_outpaint": "use_outpaint"
+  }
+}

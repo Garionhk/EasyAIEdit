@@ -1,0 +1,130 @@
+{
+  "comment": "What EasyAIEdit Setup can put into ComfyUI/models. 'name' is the path under 'dir', exactly as the workflows in app/workflows/build.py name it. Files already on disk are never fetched again.",
+  "groups": {
+    "qwen": {
+      "label": "Qwen Image 2.1 (the main engine)",
+      "models": ["qwen_unet", "qwen_clip", "qwen_vae"]
+    },
+    "klein": {
+      "label": "FLUX 3 Klein (second engine; needs a Hugging Face account)",
+      "models": ["klein_unet", "klein_clip", "klein_vae"]
+    },
+    "loras": {
+      "label": "AusBoss's Restore, Consistency and Outfit Swap LoRAs, and Viggle Turbo",
+      "models": ["lora_restore_qwen", "lora_consistency_qwen", "lora_outfit_qwen",
+                 "lora_turbo_qwen", "lora_outpaint_qwen", "lora_restore_klein",
+                 "lora_consistency_klein", "lora_outpaint_klein"]
+    },
+    "sam3": {
+      "label": "SAM 3.1, for Mask by name",
+      "models": ["sam3"]
+    }
+  },
+  "models": {
+    "qwen_unet": {
+      "dir": "diffusion_models",
+      "name": "QWEN 2.1\\qwen_image_2.1_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+      "bytes": 7256783064,
+      "sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d"
+    },
+    "qwen_clip": {
+      "dir": "clip",
+      "name": "QWEN 2.1\\qwen3vl_8b_int8_convrot.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "bytes": 9350798360,
+      "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f"
+    },
+    "qwen_vae": {
+      "dir": "vae",
+      "name": "QWEN 2.1\\qwen_image_2.1_vae_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors",
+      "bytes": 675509688,
+      "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9"
+    },
+    "klein_unet": {
+      "dir": "diffusion_models",
+      "name": "Flux 3 Klein\\flux3_image_klein_sd_int8_convrot.safetensors",
+      "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors",
+      "bytes": 5827874779,
+      "gated": true
+    },
+    "klein_clip": {
+      "dir": "clip",
+      "name": "Flux 3 Klein\\qwen3vl_4b_int8_convrot.safetensors",
+      "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "bytes": 4858559240,
+      "gated": true
+    },
+    "klein_vae": {
+      "dir": "vae",
+      "name": "Flux 3 Klein\\flux2-vae.safetensors",
+      "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors",
+      "bytes": 336211292,
+      "gated": true
+    },
+    "lora_restore_qwen": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\qwen-image-2.1-restore.safetensors",
+      "url": "https://huggingface.co/ausboss/Qwen-Image-2.1-Restore-LoRA/resolve/main/qwen-image-2.1-restore.safetensors",
+      "bytes": 159436584,
+      "sha256": "65de4f6c2468071d5aa6ffbd82c76bfee7cc8ac28fe960e91bbca4a58f43c08c"
+    },
+    "lora_consistency_qwen": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\qwen-image-2.1-consistency.safetensors",
+      "url": "https://huggingface.co/ausboss/Qwen-Image-2.1-Consistency-LoRA/resolve/main/qwen-image-2.1-consistency.safetensors",
+      "bytes": 159436496,
+      "sha256": "4f44ada1be2189cc23b3d010f9603543403f48454e2f76842a3d30109b20bd63"
+    },
+    "lora_outfit_qwen": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\qwen-image-2.1-outfit-swap.safetensors",
+      "url": "https://huggingface.co/ausboss/Qwen-Image-2.1-Outfit-Swap-Consistency-LoRA/resolve/main/qwen-image-2.1-outfit-swap.safetensors",
+      "bytes": 159436488,
+      "sha256": "4ddfeac5695adaed1f0f78b23fda40919fd2ed6a4af790ced6c1e043dc4ae1f0"
+    },
+    "lora_turbo_qwen": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
+      "url": "https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/main/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
+      "bytes": 679604800,
+      "sha256": "0c98591700346f9777051d4e6fa29aa94519abec0d85b1f1f672a2a3db8c94b3"
+    },
+    "lora_outpaint_qwen": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\qwen-image-2.1-outpaint-v2.safetensors",
+      "url": "https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA/resolve/main/qwen-image-2.1-outpaint-v2.safetensors",
+      "bytes": 159436576,
+      "sha256": "3611a5ccae5f790405eeacf1dfb2c89285c1e4f2987b9abc88cd0161a60eca28"
+    },
+    "lora_outpaint_klein": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\flux-3-image-klein-outpaint.safetensors",
+      "url": "https://huggingface.co/ausboss/FLUX-3-Image-Klein-Outpaint-LoRA/resolve/main/flux-3-image-klein-outpaint.safetensors",
+      "bytes": 160697104,
+      "sha256": "25385da7f6bfac0c18513e52729dc29f96cda543f0d086df9e5dda3842dede83"
+    },
+    "lora_restore_klein": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\flux-3-image-klein-restore.safetensors",
+      "url": "https://huggingface.co/ausboss/FLUX-3-Image-Klein-Restore-LoRA/resolve/main/flux-3-image-klein-restore.safetensors",
+      "bytes": 160697064,
+      "sha256": "7b758f5c1d494da7675dbebd8309f36c3dcaf4aa67a3349f667403c7a681187e"
+    },
+    "lora_consistency_klein": {
+      "dir": "loras",
+      "name": "EasyAIEdit\\flux-3-image-klein-consistency.safetensors",
+      "url": "https://huggingface.co/ausboss/FLUX-3-Image-Klein-Consistency-LoRA/resolve/main/flux-3-image-klein-consistency.safetensors",
+      "bytes": 160696888,
+      "sha256": "abd03ed85d48f0b6d14c93a1fc150cd4ae1c3d71e06e518194ad873cc8660f14"
+    },
+    "sam3": {
+      "dir": "checkpoints",
+      "name": "sam3.1_multiplex_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
+      "bytes": 1745546848,
+      "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03"
+    }
+  }
+}

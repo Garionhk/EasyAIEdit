@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "tool": "find_objects",
+  "engine": "klein",
+  "bindings": {
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "prompt": [
+      "list",
+      "prompt"
+    ]
+  },
+  "switches": {}
+}

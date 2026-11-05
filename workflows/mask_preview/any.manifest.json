@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "tool": "mask_preview",
+  "engine": "any",
+  "bindings": {
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "mask_in": [
+      "mask_file",
+      "image"
+    ],
+    "mask_text": [
+      "mask_name",
+      "name"
+    ],
+    "mask_several": [
+      "mask_name",
+      "several"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {
+    "mask_by_name": "mask_source"
+  }
+}

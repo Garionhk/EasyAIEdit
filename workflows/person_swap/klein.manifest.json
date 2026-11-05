@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "tool": "person_swap",
+  "engine": "klein",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "lora_consistency_strength": [
+      "lora_consistency",
+      "strength_model"
+    ],
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "mask_in": [
+      "mask_file",
+      "image"
+    ],
+    "mask_text": [
+      "mask_name",
+      "name"
+    ],
+    "mask_several": [
+      "mask_name",
+      "several"
+    ],
+    "megapixels": [
+      "crop",
+      "target_megapixels"
+    ],
+    "grow": [
+      "crop",
+      "mask_grow"
+    ],
+    "image_in_2": [
+      "ref_2",
+      "image"
+    ],
+    "prompt": [
+      "text",
+      "text"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {
+    "use_consistency": "use_consistency",
+    "mask_by_name": "mask_source"
+  }
+}

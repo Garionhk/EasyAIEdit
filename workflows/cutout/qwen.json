@@ -1,0 +1,653 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "QWEN 2.1\\qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Qwen Image 2.1"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "QWEN 2.1\\qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "QWEN 2.1\\qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "_meta": {
+      "title": "Qwen VAE"
+    }
+  },
+  "lora_consistency": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\qwen-image-2.1-consistency.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: consistency"
+    }
+  },
+  "use_consistency": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_consistency",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use consistency LoRA"
+    }
+  },
+  "lora_turbo": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "use_consistency",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: turbo"
+    }
+  },
+  "use_turbo": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_turbo",
+        0
+      ],
+      "on_false": [
+        "use_consistency",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use turbo LoRA"
+    }
+  },
+  "cache": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": [
+        "use_turbo",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": {
+      "title": "QwenImage21Cache"
+    }
+  },
+  "photo": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Photo"
+    }
+  },
+  "sized": {
+    "class_type": "AUSBOSS_NODES_ImageResize",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "target_mode": "megapixels",
+      "width": 0,
+      "height": 0,
+      "edge_length": 1024,
+      "megapixels": 1.5,
+      "scale_factor": 0.5,
+      "keep_proportion": "fit",
+      "fill_color": "#000000",
+      "divisible_by": 32,
+      "interpolation": "lanczos"
+    },
+    "_meta": {
+      "title": "Working size"
+    }
+  },
+  "mask_file": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "mask.png"
+    },
+    "_meta": {
+      "title": "Painted mask"
+    }
+  },
+  "mask_brush": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "image": [
+        "mask_file",
+        0
+      ],
+      "channel": "red"
+    },
+    "_meta": {
+      "title": "ImageToMask"
+    }
+  },
+  "sized_brush": {
+    "class_type": "AUSBOSS_NODES_ImageResize",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "mask": [
+        "mask_brush",
+        0
+      ],
+      "target_mode": "megapixels",
+      "width": 0,
+      "height": 0,
+      "edge_length": 1024,
+      "megapixels": 1.5,
+      "scale_factor": 0.5,
+      "keep_proportion": "fit",
+      "fill_color": "#000000",
+      "divisible_by": 32,
+      "interpolation": "lanczos"
+    },
+    "_meta": {
+      "title": "Mask at working size"
+    }
+  },
+  "sam3": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "SAM 3.1"
+    }
+  },
+  "sam_text": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "sam3",
+        1
+      ],
+      "text": "the person"
+    },
+    "_meta": {
+      "title": "The name, for SAM 3"
+    }
+  },
+  "detect": {
+    "class_type": "SAM3_Detect",
+    "inputs": {
+      "model": [
+        "sam3",
+        0
+      ],
+      "image": [
+        "sized",
+        0
+      ],
+      "conditioning": [
+        "sam_text",
+        0
+      ],
+      "threshold": 0.5,
+      "refine_iterations": 2,
+      "individual_masks": false
+    },
+    "_meta": {
+      "title": "Find the thing"
+    }
+  },
+  "mask_source": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "detect",
+        0
+      ],
+      "on_false": [
+        "sized_brush",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Brush or name"
+    }
+  },
+  "edge": {
+    "class_type": "AUSBOSS_NODES_RefineMask",
+    "inputs": {
+      "mask": [
+        "mask_source",
+        0
+      ],
+      "expand": 0,
+      "blur": 1.0,
+      "fill_holes": true,
+      "smooth": 3,
+      "black_point": 0.0,
+      "white_point": 1.0,
+      "edge_refine": "off",
+      "preview": false,
+      "max_hole_size": 0.0
+    },
+    "_meta": {
+      "title": "Close holes, clean the edge"
+    }
+  },
+  "past_edge": {
+    "class_type": "AUSBOSS_NODES_RefineMask",
+    "inputs": {
+      "mask": [
+        "mask_source",
+        0
+      ],
+      "expand": 8,
+      "blur": 0.0,
+      "fill_holes": true,
+      "smooth": 3,
+      "black_point": 0.0,
+      "white_point": 1.0,
+      "edge_refine": "off",
+      "preview": false,
+      "max_hole_size": 0.0
+    },
+    "_meta": {
+      "title": "A little past the edge"
+    }
+  },
+  "black": {
+    "class_type": "EmptyImage",
+    "inputs": {
+      "width": 64,
+      "height": 64,
+      "batch_size": 1,
+      "color": 0
+    },
+    "_meta": {
+      "title": "EmptyImage"
+    }
+  },
+  "blanked": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "sized",
+        0
+      ],
+      "source": [
+        "black",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": true,
+      "mask": [
+        "past_edge",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Blank everything outside"
+    }
+  },
+  "cut_out": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "image": [
+        "blanked",
+        0
+      ],
+      "alpha": [
+        "edge",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "The cut-out"
+    }
+  },
+  "save_cutout": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "cut_out",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/cutout_object"
+    },
+    "_meta": {
+      "title": "Save the cut-out"
+    }
+  },
+  "encode": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "prompt": "",
+      "negative_prompt": "",
+      "resolution": 0,
+      "vae": [
+        "vae",
+        0
+      ],
+      "images.image_1": [
+        "sized",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Picture + request"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "cache",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "encode",
+        2
+      ],
+      "seed": 1,
+      "steps": 25,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "rgb": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "decode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Drop the alpha"
+    }
+  },
+  "blur_mine": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "image": [
+        "sized",
+        0
+      ],
+      "blur_radius": 15,
+      "sigma": 5.0
+    },
+    "_meta": {
+      "title": "ImageBlur"
+    }
+  },
+  "blur_qwen": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "image": [
+        "rgb",
+        0
+      ],
+      "blur_radius": 15,
+      "sigma": 5.0
+    },
+    "_meta": {
+      "title": "ImageBlur"
+    }
+  },
+  "darker": {
+    "class_type": "ImageBlend",
+    "inputs": {
+      "image1": [
+        "blur_mine",
+        0
+      ],
+      "image2": [
+        "blur_qwen",
+        0
+      ],
+      "blend_factor": 1.0,
+      "blend_mode": "difference"
+    },
+    "_meta": {
+      "title": "ImageBlend"
+    }
+  },
+  "lighter": {
+    "class_type": "ImageBlend",
+    "inputs": {
+      "image1": [
+        "blur_qwen",
+        0
+      ],
+      "image2": [
+        "blur_mine",
+        0
+      ],
+      "blend_factor": 1.0,
+      "blend_mode": "difference"
+    },
+    "_meta": {
+      "title": "ImageBlend"
+    }
+  },
+  "changed": {
+    "class_type": "ImageBlend",
+    "inputs": {
+      "image1": [
+        "darker",
+        0
+      ],
+      "image2": [
+        "lighter",
+        0
+      ],
+      "blend_factor": 1.0,
+      "blend_mode": "screen"
+    },
+    "_meta": {
+      "title": "ImageBlend"
+    }
+  },
+  "strength": {
+    "class_type": "ImageRGBToYUV",
+    "inputs": {
+      "image": [
+        "changed",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ImageRGBToYUV"
+    }
+  },
+  "change_mask": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "image": [
+        "strength",
+        0
+      ],
+      "channel": "red"
+    },
+    "_meta": {
+      "title": "ImageToMask"
+    }
+  },
+  "changed_3pc": {
+    "class_type": "ThresholdMask",
+    "inputs": {
+      "mask": [
+        "change_mask",
+        0
+      ],
+      "value": 0.03
+    },
+    "_meta": {
+      "title": "ThresholdMask"
+    }
+  },
+  "changed_grown": {
+    "class_type": "AUSBOSS_NODES_RefineMask",
+    "inputs": {
+      "mask": [
+        "changed_3pc",
+        0
+      ],
+      "expand": 24,
+      "blur": 12.0,
+      "fill_holes": true,
+      "smooth": 0,
+      "black_point": 0.0,
+      "white_point": 1.0,
+      "edge_refine": "off",
+      "preview": false,
+      "max_hole_size": 0.0
+    },
+    "_meta": {
+      "title": "What changed, grown"
+    }
+  },
+  "band": {
+    "class_type": "AUSBOSS_NODES_RefineMask",
+    "inputs": {
+      "mask": [
+        "mask_source",
+        0
+      ],
+      "expand": 40,
+      "blur": 16.0,
+      "fill_holes": true,
+      "smooth": 0,
+      "black_point": 0.0,
+      "white_point": 1.0,
+      "edge_refine": "off",
+      "preview": false,
+      "max_hole_size": 0.0
+    },
+    "_meta": {
+      "title": "The thing and a band around it"
+    }
+  },
+  "both": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "changed_grown",
+        0
+      ],
+      "source": [
+        "band",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "operation": "add"
+    },
+    "_meta": {
+      "title": "MaskComposite"
+    }
+  },
+  "without": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "sized",
+        0
+      ],
+      "source": [
+        "rgb",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "both",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Paste only those areas"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "without",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/cutout_removed"
+    },
+    "_meta": {
+      "title": "Save the picture without it"
+    }
+  }
+}

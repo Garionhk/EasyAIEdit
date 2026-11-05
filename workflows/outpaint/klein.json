@@ -1,0 +1,321 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Flux 3 Klein\\flux3_image_klein_sd_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "FLUX 3 Klein"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "Flux 3 Klein\\qwen3vl_4b_int8_convrot.safetensors",
+      "type": "flux3",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Klein text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "Flux 3 Klein\\flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "Klein VAE"
+    }
+  },
+  "lora_outpaint": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\flux-3-image-klein-outpaint.safetensors",
+      "strength_model": 1.5
+    },
+    "_meta": {
+      "title": "LoRA: outpaint"
+    }
+  },
+  "use_outpaint": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_outpaint",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use outpaint LoRA"
+    }
+  },
+  "canvas": {
+    "class_type": "AUSBOSS_NODES_ImageCropRotatePad",
+    "inputs": {
+      "image": "example.png",
+      "rotation_degrees": 0.0,
+      "crop_aspect_ratio": "free",
+      "crop_x": 0,
+      "crop_y": 0,
+      "crop_width": 0,
+      "crop_height": 0,
+      "pad_left": 0,
+      "pad_top": 0,
+      "pad_right": 0,
+      "pad_bottom": 0,
+      "feather": 0,
+      "canvas_multiple": 1,
+      "fill_color": "#808080",
+      "resize_to_megapixels": true,
+      "megapixels": 1.0,
+      "resize_method": "lanczos",
+      "resolution_steps": 32,
+      "stitch_blend": 32,
+      "stitch_grow": 0,
+      "painted_area": "fill"
+    },
+    "_meta": {
+      "title": "Pad the picture"
+    }
+  },
+  "original": {
+    "class_type": "AUSBOSS_NODES_CropForInpaint",
+    "inputs": {
+      "image": [
+        "canvas",
+        6
+      ],
+      "mask": [
+        "canvas",
+        1
+      ],
+      "context_factor": 1.0,
+      "blend_pixels": 0,
+      "output_multiple": 1,
+      "target_width": 0,
+      "target_height": 0,
+      "mask_grow": 0,
+      "mask_blur": 0.0,
+      "invert_mask": true,
+      "context_pixels": 0,
+      "target_megapixels": 0.0,
+      "rescale_algorithm": "bilinear",
+      "extend_left": 0,
+      "extend_right": 0,
+      "extend_up": 0,
+      "extend_down": 0,
+      "keep_inside": true
+    },
+    "_meta": {
+      "title": "Just the original"
+    }
+  },
+  "caption_clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "Flux 3 Klein\\qwen3vl_4b_int8_convrot.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Caption model"
+    }
+  },
+  "describe": {
+    "class_type": "TextGenerate",
+    "inputs": {
+      "clip": [
+        "caption_clip",
+        0
+      ],
+      "image": [
+        "original",
+        0
+      ],
+      "prompt": "",
+      "max_length": 300,
+      "sampling_mode": "on",
+      "sampling_mode.temperature": 0.3,
+      "sampling_mode.top_k": 64,
+      "sampling_mode.top_p": 0.95,
+      "sampling_mode.min_p": 0.05,
+      "sampling_mode.repetition_penalty": 1.05,
+      "sampling_mode.seed": 20260925,
+      "sampling_mode.presence_penalty": 0.0,
+      "thinking": false,
+      "use_default_template": true,
+      "mtp": "auto"
+    },
+    "_meta": {
+      "title": "Read the picture"
+    }
+  },
+  "full_prompt": {
+    "class_type": "StringConcatenate",
+    "inputs": {
+      "string_a": "Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.",
+      "string_b": [
+        "describe",
+        0
+      ],
+      "delimiter": " Scene: "
+    },
+    "_meta": {
+      "title": "Outpaint instruction + description"
+    }
+  },
+  "show": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "full_prompt",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Prompt used"
+    }
+  },
+  "text": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "text": [
+        "full_prompt",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "negative": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "text",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ConditioningZeroOut"
+    }
+  },
+  "encode": {
+    "class_type": "ReferenceMultiLatent",
+    "inputs": {
+      "positive": [
+        "text",
+        0
+      ],
+      "negative": [
+        "negative",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ],
+      "resolution": "keep resolution",
+      "images.image0": [
+        "canvas",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "The canvas as reference"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "use_outpaint",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "encode",
+        2
+      ],
+      "seed": 1,
+      "steps": 16,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "stitch": {
+    "class_type": "AUSBOSS_NODES_StitchInpaint",
+    "inputs": {
+      "stitcher": [
+        "canvas",
+        2
+      ],
+      "inpainted": [
+        "decode",
+        0
+      ],
+      "fix_edge_halo": false,
+      "color_match": 1.0,
+      "seam": "classic"
+    },
+    "_meta": {
+      "title": "Put the original back"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "stitch",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/outpaint"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

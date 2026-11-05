@@ -1,0 +1,309 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Flux 3 Klein\\flux3_image_klein_sd_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "FLUX 3 Klein"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "Flux 3 Klein\\qwen3vl_4b_int8_convrot.safetensors",
+      "type": "flux3",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Klein text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "Flux 3 Klein\\flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "Klein VAE"
+    }
+  },
+  "lora_consistency": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\flux-3-image-klein-consistency.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: consistency"
+    }
+  },
+  "use_consistency": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_consistency",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use consistency LoRA"
+    }
+  },
+  "photo": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Photo"
+    }
+  },
+  "mask_file": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "mask.png"
+    },
+    "_meta": {
+      "title": "Painted mask"
+    }
+  },
+  "mask_brush": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "image": [
+        "mask_file",
+        0
+      ],
+      "channel": "red"
+    },
+    "_meta": {
+      "title": "Mask from the brush"
+    }
+  },
+  "sam3": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "SAM 3.1"
+    }
+  },
+  "mask_name": {
+    "class_type": "AUSBOSS_NODES_MaskByName",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "model": [
+        "sam3",
+        0
+      ],
+      "clip": [
+        "sam3",
+        1
+      ],
+      "name": "the person",
+      "several": "all of them",
+      "grow": 0,
+      "soften": 0.0,
+      "if_nothing": "stop the run",
+      "preview": false,
+      "threshold": 0.5,
+      "fill_holes": true,
+      "free_vram": true
+    },
+    "_meta": {
+      "title": "Mask by Name"
+    }
+  },
+  "mask_source": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_true": [
+        "mask_name",
+        0
+      ],
+      "on_false": [
+        "mask_brush",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Brush or name"
+    }
+  },
+  "crop": {
+    "class_type": "AUSBOSS_NODES_CropForInpaint",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "mask": [
+        "mask_source",
+        0
+      ],
+      "context_factor": 1.6,
+      "blend_pixels": 8,
+      "output_multiple": 32,
+      "target_width": 0,
+      "target_height": 0,
+      "mask_grow": 8,
+      "mask_blur": 0.0,
+      "invert_mask": false,
+      "context_pixels": 0,
+      "target_megapixels": 1.5,
+      "rescale_algorithm": "bicubic",
+      "extend_left": 0,
+      "extend_right": 0,
+      "extend_up": 0,
+      "extend_down": 0,
+      "keep_inside": true
+    },
+    "_meta": {
+      "title": "Crop around the mask"
+    }
+  },
+  "text": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "text": ""
+    },
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "negative": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "text",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ConditioningZeroOut"
+    }
+  },
+  "encode": {
+    "class_type": "ReferenceMultiLatent",
+    "inputs": {
+      "positive": [
+        "text",
+        0
+      ],
+      "negative": [
+        "negative",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ],
+      "resolution": "keep resolution",
+      "images.image0": [
+        "crop",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Reference pictures"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "use_consistency",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "encode",
+        2
+      ],
+      "seed": 1,
+      "steps": 16,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "stitch": {
+    "class_type": "AUSBOSS_NODES_StitchInpaint",
+    "inputs": {
+      "stitcher": [
+        "crop",
+        2
+      ],
+      "inpainted": [
+        "decode",
+        0
+      ],
+      "fix_edge_halo": true,
+      "color_match": 0.0,
+      "seam": "classic"
+    },
+    "_meta": {
+      "title": "Put the original back"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "stitch",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/edit_spot"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

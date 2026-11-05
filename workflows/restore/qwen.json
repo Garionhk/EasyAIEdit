@@ -1,0 +1,245 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "QWEN 2.1\\qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Qwen Image 2.1"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "QWEN 2.1\\qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "QWEN 2.1\\qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "_meta": {
+      "title": "Qwen VAE"
+    }
+  },
+  "lora_restore": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\qwen-image-2.1-restore.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: restore"
+    }
+  },
+  "use_restore": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_restore",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use restore LoRA"
+    }
+  },
+  "lora_turbo": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "use_restore",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: turbo"
+    }
+  },
+  "use_turbo": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_turbo",
+        0
+      ],
+      "on_false": [
+        "use_restore",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use turbo LoRA"
+    }
+  },
+  "cache": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": [
+        "use_turbo",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": {
+      "title": "QwenImage21Cache"
+    }
+  },
+  "photo": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Photo"
+    }
+  },
+  "tiles": {
+    "class_type": "AUSBOSS_NODES_TiledUpscale",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "megapixels": 4.0,
+      "tile_megapixels": 2.0,
+      "overlap": 128,
+      "multiple": 32,
+      "max_growth": 8.0
+    },
+    "_meta": {
+      "title": "Cut into tiles"
+    }
+  },
+  "encode": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "prompt": "",
+      "negative_prompt": "",
+      "resolution": 0,
+      "vae": [
+        "vae",
+        0
+      ],
+      "images.image_1": [
+        "tiles",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Prompt + pictures"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "cache",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "encode",
+        2
+      ],
+      "seed": 1,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "rgb": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "decode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Drop the alpha"
+    }
+  },
+  "join": {
+    "class_type": "AUSBOSS_NODES_TiledUpscaleStitch",
+    "inputs": {
+      "tiles": [
+        "rgb",
+        0
+      ],
+      "stitcher": [
+        "tiles",
+        1
+      ],
+      "keep_colors": 1.0
+    },
+    "_meta": {
+      "title": "Join the tiles"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "join",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/restore"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

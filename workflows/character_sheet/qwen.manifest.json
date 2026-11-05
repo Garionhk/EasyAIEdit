@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "tool": "character_sheet",
+  "engine": "qwen",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "prompt": [
+      "encode",
+      "prompt"
+    ],
+    "width": [
+      "canvas",
+      "width"
+    ],
+    "height": [
+      "canvas",
+      "height"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {}
+}

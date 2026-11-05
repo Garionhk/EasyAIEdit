@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "tool": "restore",
+  "engine": "qwen",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "lora_restore_strength": [
+      "lora_restore",
+      "strength_model"
+    ],
+    "lora_turbo_strength": [
+      "lora_turbo",
+      "strength_model"
+    ],
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "megapixels": [
+      "tiles",
+      "megapixels"
+    ],
+    "prompt": [
+      "encode",
+      "prompt"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ],
+    "keep_colors": [
+      "join",
+      "keep_colors"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {
+    "use_restore": "use_restore",
+    "use_turbo": "use_turbo"
+  }
+}

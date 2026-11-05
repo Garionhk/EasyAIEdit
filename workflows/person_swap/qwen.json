@@ -1,0 +1,353 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "QWEN 2.1\\qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Qwen Image 2.1"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "QWEN 2.1\\qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "QWEN 2.1\\qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "_meta": {
+      "title": "Qwen VAE"
+    }
+  },
+  "lora_consistency": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\qwen-image-2.1-consistency.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: consistency"
+    }
+  },
+  "use_consistency": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_consistency",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use consistency LoRA"
+    }
+  },
+  "cache": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": [
+        "use_consistency",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": {
+      "title": "QwenImage21Cache"
+    }
+  },
+  "photo": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Photo"
+    }
+  },
+  "mask_file": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "mask.png"
+    },
+    "_meta": {
+      "title": "Painted mask"
+    }
+  },
+  "mask_brush": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "image": [
+        "mask_file",
+        0
+      ],
+      "channel": "red"
+    },
+    "_meta": {
+      "title": "Mask from the brush"
+    }
+  },
+  "sam3": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "SAM 3.1"
+    }
+  },
+  "mask_name": {
+    "class_type": "AUSBOSS_NODES_MaskByName",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "model": [
+        "sam3",
+        0
+      ],
+      "clip": [
+        "sam3",
+        1
+      ],
+      "name": "the person",
+      "several": "all of them",
+      "grow": 0,
+      "soften": 0.0,
+      "if_nothing": "stop the run",
+      "preview": false,
+      "threshold": 0.5,
+      "fill_holes": true,
+      "free_vram": true
+    },
+    "_meta": {
+      "title": "Mask by Name"
+    }
+  },
+  "mask_source": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_true": [
+        "mask_name",
+        0
+      ],
+      "on_false": [
+        "mask_brush",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Brush or name"
+    }
+  },
+  "crop": {
+    "class_type": "AUSBOSS_NODES_CropForInpaint",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "mask": [
+        "mask_source",
+        0
+      ],
+      "context_factor": 1.6,
+      "blend_pixels": 8,
+      "output_multiple": 32,
+      "target_width": 0,
+      "target_height": 0,
+      "mask_grow": 8,
+      "mask_blur": 0.0,
+      "invert_mask": false,
+      "context_pixels": 0,
+      "target_megapixels": 1.5,
+      "rescale_algorithm": "bicubic",
+      "extend_left": 0,
+      "extend_right": 0,
+      "extend_up": 0,
+      "extend_down": 0,
+      "keep_inside": true
+    },
+    "_meta": {
+      "title": "Crop around the mask"
+    }
+  },
+  "ref_2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Person"
+    }
+  },
+  "encode": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "prompt": "",
+      "negative_prompt": "",
+      "resolution": 0,
+      "vae": [
+        "vae",
+        0
+      ],
+      "images.image_1": [
+        "crop",
+        0
+      ],
+      "images.image_2": [
+        "ref_2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Prompt + pictures"
+    }
+  },
+  "encode_crop": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "crop",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Crop to latent"
+    }
+  },
+  "noise_mask": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "samples": [
+        "encode_crop",
+        0
+      ],
+      "mask": [
+        "crop",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "Only inside the mask"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "cache",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "noise_mask",
+        0
+      ],
+      "seed": 1,
+      "steps": 25,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "rgb": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "decode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Drop the alpha"
+    }
+  },
+  "stitch": {
+    "class_type": "AUSBOSS_NODES_StitchInpaint",
+    "inputs": {
+      "stitcher": [
+        "crop",
+        2
+      ],
+      "inpainted": [
+        "rgb",
+        0
+      ],
+      "fix_edge_halo": true,
+      "color_match": 0.0,
+      "seam": "classic"
+    },
+    "_meta": {
+      "title": "Put the original back"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "stitch",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/person_swap"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

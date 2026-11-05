@@ -1,0 +1,113 @@
+{
+  "photo": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Photo"
+    }
+  },
+  "mask_file": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "mask.png"
+    },
+    "_meta": {
+      "title": "Painted mask"
+    }
+  },
+  "mask_brush": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "image": [
+        "mask_file",
+        0
+      ],
+      "channel": "red"
+    },
+    "_meta": {
+      "title": "Mask from the brush"
+    }
+  },
+  "sam3": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "SAM 3.1"
+    }
+  },
+  "mask_name": {
+    "class_type": "AUSBOSS_NODES_MaskByName",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "model": [
+        "sam3",
+        0
+      ],
+      "clip": [
+        "sam3",
+        1
+      ],
+      "name": "the person",
+      "several": "all of them",
+      "grow": 0,
+      "soften": 0.0,
+      "if_nothing": "stop the run",
+      "preview": false,
+      "threshold": 0.5,
+      "fill_holes": true,
+      "free_vram": true
+    },
+    "_meta": {
+      "title": "Mask by Name"
+    }
+  },
+  "mask_source": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_true": [
+        "mask_name",
+        0
+      ],
+      "on_false": [
+        "mask_brush",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Brush or name"
+    }
+  },
+  "show": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "mask_source",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Mask as a picture"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "show",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/mask_preview"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "tool": "cutout",
+  "engine": "qwen",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "lora_consistency_strength": [
+      "lora_consistency",
+      "strength_model"
+    ],
+    "lora_turbo_strength": [
+      "lora_turbo",
+      "strength_model"
+    ],
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "megapixels": [
+      "sized",
+      "megapixels"
+    ],
+    "mask_in": [
+      "mask_file",
+      "image"
+    ],
+    "mask_text": [
+      "sam_text",
+      "text"
+    ],
+    "prompt": [
+      "encode",
+      "prompt"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ]
+  },
+  "switches": {
+    "use_consistency": "use_consistency",
+    "use_turbo": "use_turbo",
+    "mask_by_name": "mask_source"
+  }
+}

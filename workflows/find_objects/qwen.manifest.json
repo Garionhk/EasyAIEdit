@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "tool": "find_objects",
+  "engine": "qwen",
+  "bindings": {
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "prompt": [
+      "list",
+      "prompt"
+    ]
+  },
+  "switches": {}
+}

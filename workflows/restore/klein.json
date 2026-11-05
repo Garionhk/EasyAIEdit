@@ -1,0 +1,215 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Flux 3 Klein\\flux3_image_klein_sd_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "FLUX 3 Klein"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "Flux 3 Klein\\qwen3vl_4b_int8_convrot.safetensors",
+      "type": "flux3",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Klein text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "Flux 3 Klein\\flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "Klein VAE"
+    }
+  },
+  "lora_restore": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\flux-3-image-klein-restore.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: restore"
+    }
+  },
+  "use_restore": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_restore",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use restore LoRA"
+    }
+  },
+  "photo": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Photo"
+    }
+  },
+  "tiles": {
+    "class_type": "AUSBOSS_NODES_TiledUpscale",
+    "inputs": {
+      "image": [
+        "photo",
+        0
+      ],
+      "megapixels": 4.0,
+      "tile_megapixels": 2.0,
+      "overlap": 128,
+      "multiple": 32,
+      "max_growth": 8.0
+    },
+    "_meta": {
+      "title": "Cut into tiles"
+    }
+  },
+  "text": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "text": ""
+    },
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "negative": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "text",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ConditioningZeroOut"
+    }
+  },
+  "encode": {
+    "class_type": "ReferenceMultiLatent",
+    "inputs": {
+      "positive": [
+        "text",
+        0
+      ],
+      "negative": [
+        "negative",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ],
+      "resolution": "keep resolution",
+      "images.image0": [
+        "tiles",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Reference pictures"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "use_restore",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "encode",
+        2
+      ],
+      "seed": 1,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "join": {
+    "class_type": "AUSBOSS_NODES_TiledUpscaleStitch",
+    "inputs": {
+      "tiles": [
+        "decode",
+        0
+      ],
+      "stitcher": [
+        "tiles",
+        1
+      ],
+      "keep_colors": 1.0
+    },
+    "_meta": {
+      "title": "Join the tiles"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "join",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/restore"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}
