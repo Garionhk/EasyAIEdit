@@ -533,6 +533,106 @@ def cutout() -> Graph:
     return g
 
 
+def watermark() -> Graph:
+    """GarionHK's Watermark Removal: Qwen redraws the photo without watermarks,
+    then only what really changed is pasted back onto the original.
+
+    No LoRA, on purpose: a turbo LoRA shifts the picture by ~15 px and breaks
+    the paste-back. The change mask compares blurred copies of the photo and
+    the edit, then subtracts the edit's own fine texture, so foliage or hair
+    the model merely redrew does not count as a change while a faint
+    watermark on a smooth sky does. A painted mask is added to it, or with
+    "only my painted mask" replaces it.
+    """
+    g = Graph()
+    model, clip, vae = _loaders(g, QWEN)
+    photo = _image(g, "photo", "image_in", "Photo")
+
+    g.add("encode", "TextEncodeQwenImage21", "Edit instruction", clip=clip,
+          prompt="", negative_prompt="", resolution=1024, vae=vae,
+          **{"images.image_1": photo})
+    g.bind("prompt", "encode", "prompt")
+    g.bind("resolution", "encode", "resolution")
+    samples = _sample(g, QWEN, model, out("encode", 0), out("encode", 1),
+                      out("encode", 2), steps=12)
+    edit = _decode(g, QWEN, samples, vae)
+
+    g.add("edit_size", "GetImageSize", "Edit size", image=edit)
+    g.add("photo_size", "GetImageSize", "Photo size", image=photo)
+    g.add("photo_small", "ImageScale", "Photo at edit size", image=photo,
+          upscale_method="area", width=out("edit_size", 0),
+          height=out("edit_size", 1), crop="disabled")
+
+    # What changed, beyond the texture the model redraws anyway.
+    g.add("smooth_photo", "ImageBlur", image=out("photo_small"), blur_radius=4, sigma=0.5)
+    g.add("smooth_edit", "ImageBlur", image=edit, blur_radius=4, sigma=0.5)
+    g.add("lighter", "ImageBlend", image1=out("smooth_photo"), image2=out("smooth_edit"),
+          blend_factor=1.0, blend_mode="difference")
+    g.add("darker", "ImageBlend", image1=out("smooth_edit"), image2=out("smooth_photo"),
+          blend_factor=1.0, blend_mode="difference")
+    g.add("change", "ImageBlend", image1=out("lighter"), image2=out("darker"),
+          blend_factor=1.0, blend_mode="screen")
+    g.add("above", "ImageBlend", image1=edit, image2=out("smooth_edit"),
+          blend_factor=1.0, blend_mode="difference")
+    g.add("below", "ImageBlend", image1=out("smooth_edit"), image2=edit,
+          blend_factor=1.0, blend_mode="difference")
+    g.add("texture", "ImageBlend", image1=out("above"), image2=out("below"),
+          blend_factor=1.0, blend_mode="screen")
+    g.add("local_texture", "ImageBlur", image=out("texture"), blur_radius=4, sigma=0.5)
+    g.add("real_change", "ImageBlend", "Change beyond texture", image1=out("change"),
+          image2=out("local_texture"), blend_factor=1.0, blend_mode="difference")
+    for channel in ("red", "green", "blue"):
+        g.add(f"change_{channel}", "ImageToMask", image=out("real_change"), channel=channel)
+    g.add("red_green", "MaskComposite", destination=out("change_red"),
+          source=out("change_green"), x=0, y=0, operation="add")
+    g.add("rgb_change", "MaskComposite", destination=out("red_green"),
+          source=out("change_blue"), x=0, y=0, operation="add")
+    g.add("sensitivity", "ThresholdMask", "Sensitivity (lower = replace more)",
+          mask=out("rgb_change"), value=0.05)
+    g.bind("sensitivity", "sensitivity", "value")
+    g.add("auto", "GrowMask", "Grow", mask=out("sensitivity"), expand=6,
+          tapered_corners=True)
+
+    # The painted mask, at the edit's size.
+    g.add("mask_file", "LoadImage", "Painted mask", image="mask.png")
+    g.bind("mask_in", "mask_file", "image")
+    g.add("painted_small", "ImageScale", "Painted at edit size", image=out("mask_file"),
+          upscale_method="bilinear", width=out("edit_size", 0),
+          height=out("edit_size", 1), crop="disabled")
+    g.add("painted", "ImageToMask", image=out("painted_small"), channel="red")
+    g.add("painted_grown", "GrowMask", "Grow painted", mask=out("painted"), expand=4,
+          tapered_corners=True)
+    g.add("auto_and_painted", "MaskComposite", destination=out("auto"),
+          source=out("painted_grown"), x=0, y=0, operation="add")
+    where = g.switch("only_painted", "only_painted", out("painted_grown"),
+                     out("auto_and_painted"), False, title="Only my painted mask")
+
+    g.add("mask_image", "MaskToImage", mask=where)
+    g.add("soft_image", "ImageBlur", "Soften mask edges", image=out("mask_image"),
+          blur_radius=6, sigma=0.5)
+    g.add("replace", "ImageToMask", "Replaced areas", image=out("soft_image"), channel="red")
+
+    # Paste back, colour-matched, at the photo's own size.
+    g.add("first_pass", "ImageCompositeMasked", "Colour reference",
+          destination=out("photo_small"), source=edit, x=0, y=0, resize_source=False,
+          mask=out("replace"))
+    g.add("matched", "ColorTransfer", "Match edit colours", image_target=edit,
+          image_ref=out("first_pass"), method="histogram", source_stats="per_frame",
+          strength=1.0)
+    g.add("edit_full", "ImageScale", "Edit at photo size", image=out("matched"),
+          upscale_method="lanczos", width=out("photo_size", 0),
+          height=out("photo_size", 1), crop="disabled")
+    g.add("mask_full", "ImageScale", "Mask at photo size", image=out("soft_image"),
+          upscale_method="bilinear", width=out("photo_size", 0),
+          height=out("photo_size", 1), crop="disabled")
+    g.add("replace_full", "ImageToMask", image=out("mask_full"), channel="red")
+    g.add("clean", "ImageCompositeMasked", "Clean photo", destination=photo,
+          source=out("edit_full"), x=0, y=0, resize_source=False,
+          mask=out("replace_full"))
+    _save(g, out("clean"), "watermark")
+    return g
+
+
 #: (tool, engine) -> builder. The single list of what exists.
 WORKFLOWS = {
     ("edit_spot", QWEN): lambda: region_edit("edit_spot", QWEN),
@@ -552,6 +652,7 @@ WORKFLOWS = {
     ("outpaint", QWEN): lambda: outpaint(QWEN),
     ("outpaint", KLEIN): lambda: outpaint(KLEIN),
     ("cutout", QWEN): cutout,
+    ("watermark", QWEN): watermark,
     ("mask_preview", "any"): mask_preview,
     ("find_objects", QWEN): lambda: find_objects(QWEN),
     ("find_objects", KLEIN): lambda: find_objects(KLEIN),

@@ -66,6 +66,13 @@ class Tool:
     name_first: bool = False
     #: A mask is needed: "nothing painted" may not mean the whole picture.
     mask_required: bool = False
+    #: Nothing painted means "nothing extra", not "the whole picture" - for a
+    #: tool that finds the area itself and the brush only adds to it.
+    unpainted_is_empty: bool = False
+    #: Offers "Name it" (SAM 3.1) beside the brush.
+    allow_name: bool = True
+    #: The hint under the brush, when the usual one does not fit.
+    paint_hint: str = ""
     #: Further checks on the answers and pictures; returns a problem or "".
     check: Callable[..., str] = lambda values, images: ""
 
@@ -487,8 +494,68 @@ CUTOUT = Tool(
 )
 
 
-TOOLS: tuple[Tool, ...] = (RESTORE, EDIT_SPOT, CHANGE_WORDS, CUTOUT, OUTPAINT,
-                           CHARACTER_SHEET, OUTFIT_SWAP, PERSON_SWAP)
+# --- Remove watermark ------------------------------------------------------
+
+WATERMARK_PROMPT = (
+    "Edit <image1>: remove the watermarks: every semi-transparent or overlaid text, "
+    "logo and website address that was added on top of the photo. Restore what is "
+    "underneath them. Keep everything else exactly the same.")
+
+
+def _watermark_prompt(v: dict) -> str:
+    extra = v.get("also", "").strip()
+    if extra:
+        return WATERMARK_PROMPT.replace(
+            " Restore what", f" Also remove {extra}. Restore what")
+    return WATERMARK_PROMPT
+
+
+def _watermark_extra(values: dict, engine: str, images=None) -> dict:
+    return {"sensitivity": float(values.get("sensitivity", 0.05)),
+            "resolution": 1536 if values.get("detail") else 1024,
+            "only_painted": bool(values.get("only_painted", False))}
+
+
+def _watermark_check(values: dict, images) -> str:
+    from app.i18n import t
+    if values.get("only_painted") and not values.get("_has_mask"):
+        return t("\"Only what I paint\" is on - paint over the watermark first.")
+    return ""
+
+
+WATERMARK = Tool(
+    key="watermark",
+    title=N("Remove watermark"),
+    icon="\U0001F9FD",
+    blurb=N("Take watermarks, logos and website addresses off a photo. Qwen draws "
+            "the photo without them, then only what changed is pasted back onto "
+            "your original - every other pixel, and the full size, stay yours."),
+    engines=(QWEN,),
+    images=(("image_in", N("Photo")),),
+    mask=OPTIONAL_MASK,
+    unpainted_is_empty=True,
+    allow_name=False,
+    paint_hint=N("Optional: paint over anything the first run left behind, then run "
+                 "again. Painted areas are added to what is found automatically."),
+    fields=(
+        Field("also", N("Anything else to remove"), "line", "",
+              hint=N("Optional, for example: the date stamp in the corner.")),
+        Field("sensitivity", N("Sensitivity"), "slider", 0.05, limits=(0.01, 0.2, 0.01),
+              hint=N("Lower replaces more. 0.05 catches faint marks on a smooth sky "
+                     "and leaves foliage and hair alone.")),
+        Field("detail", N("More detail for big photos (about 3x slower)"), "switch", False),
+        Field("only_painted", N("Only what I paint"), "switch", False,
+              hint=N("Use it when the automatic pass also removes text that belongs "
+                     "in the picture, like a print on a T-shirt or a sign.")),
+    ),
+    prompt=_watermark_prompt,
+    extra=_watermark_extra,
+    check=_watermark_check,
+)
+
+
+TOOLS: tuple[Tool, ...] = (RESTORE, WATERMARK, EDIT_SPOT, CHANGE_WORDS, CUTOUT,
+                           OUTPAINT, CHARACTER_SHEET, OUTFIT_SWAP, PERSON_SWAP)
 BY_KEY = {tool.key: tool for tool in TOOLS}
 
 

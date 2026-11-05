@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "tool": "watermark",
+  "engine": "qwen",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "image_in": [
+      "photo",
+      "image"
+    ],
+    "prompt": [
+      "encode",
+      "prompt"
+    ],
+    "resolution": [
+      "encode",
+      "resolution"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ],
+    "sensitivity": [
+      "sensitivity",
+      "value"
+    ],
+    "mask_in": [
+      "mask_file",
+      "image"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {
+    "only_painted": "only_painted"
+  }
+}

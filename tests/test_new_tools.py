@@ -196,3 +196,50 @@ def test_queue_refuses_a_partly_invalid_prompt(monkeypatch):
     monkeypatch.setattr(client.session, "post", lambda *a, **k: Reply())
     with pytest.raises(PromptRejected):
         client.queue({"a": {}})
+
+
+# --- remove watermark --------------------------------------------------------
+
+from app.tools import WATERMARK  # noqa: E402
+
+
+def test_watermark_unpainted_mask_is_empty(tmp_path):
+    photo = _photo(tmp_path, (64, 48))
+    mask = edit.white_mask(photo, tmp_path, empty=True)
+    with Image.open(mask) as im:
+        assert im.size == (64, 48) and im.getextrema() == (0, 0)
+
+
+def test_watermark_graph_follows_the_answers():
+    values = {**defaults(WATERMARK), "sensitivity": 0.08, "detail": True,
+              "also": "the date stamp"}
+    req = edit.Request(tool=WATERMARK, engine="qwen", images={"image_in": "x.png"},
+                       values=values, seed=9)
+    graph = edit.build(req, WORKFLOW_DIR, {"image_in": "x.png", "mask_in": "m.png"})
+    assert graph["sensitivity"]["inputs"]["value"] == 0.08
+    assert graph["encode"]["inputs"]["resolution"] == 1536
+    assert graph["sampler"]["inputs"]["steps"] == 12
+    assert "Also remove the date stamp." in graph["encode"]["inputs"]["prompt"]
+    # Automatic plus painted, and no LoRA anywhere: a LoRA that shifts the
+    # picture would break the paste-back.
+    assert graph["mask_image"]["inputs"]["mask"] == ["auto_and_painted", 0]
+    assert not any(n["class_type"].startswith("Lora") for n in graph.values())
+
+
+def test_watermark_only_painted_needs_paint():
+    values = {**defaults(WATERMARK), "only_painted": True}
+    req = edit.Request(tool=WATERMARK, engine="qwen", images={"image_in": "x.png"},
+                       values=values)
+    assert "paint over the watermark" in edit.check(req)
+    req.mask_file = "m.png"
+    assert edit.check(req) == ""
+    graph = edit.build(req, WORKFLOW_DIR, {"image_in": "x.png", "mask_in": "m.png"})
+    assert graph["mask_image"]["inputs"]["mask"] == ["painted_grown", 0]
+    assert "sensitivity" not in graph
+
+
+def test_watermark_page_has_no_name_option(qt_app, cfg):
+    from app.ui.tool_page import ToolPage
+    page = ToolPage(WATERMARK, cfg)
+    assert not page.name_mode.isVisibleTo(page)
+    assert "added to what is found automatically" in page.mask_hint.text()

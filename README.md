@@ -1,11 +1,12 @@
 # EasyAIEdit
 
 Photo edits with **Qwen Image 2.1** and **FLUX 3 Klein**, running on the ComfyUI that
-[EasyAI](https://github.com/Garionhk/EasyAI) installed. Eight tools, each its own page in the left-hand list:
+[EasyAI](https://github.com/Garionhk/EasyAI) installed. Nine tools, each its own page in the left-hand list:
 
 | Tool | What it does | Engines |
 |---|---|---|
 | ✨ Restore + Upscale | Cleans up a blurry, noisy or old photo and enlarges it to up to 8 MP, redrawn in tiles | Qwen, Klein |
+| 🧽 Remove watermark | Takes watermarks, logos and website addresses off; only what changed is pasted back onto the full-size original | Qwen |
 | 🖌 Edit one spot | Paint or name an area and say what it should become; every pixel outside it is the original | Qwen, Klein |
 | 🔤 Change words | Rewrites the words on a sign, poster or quote in the same lettering | Qwen, Klein |
 | ✂ Cut out + Remove | Name a thing: get it as a transparent PNG, and the picture with it (and its shadow) gone | Qwen |

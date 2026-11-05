@@ -68,16 +68,19 @@ def check(req: Request) -> str:
             return t(message)
     if req.tool.mask_required and not req.mask_file and not req.mask_text.strip():
         return t("Paint over the thing first, or switch to Name it.")
-    return req.tool.check(req.values, req.images)
+    has_mask = bool(req.mask_file or req.mask_text.strip())
+    return req.tool.check({**req.values, "_has_mask": has_mask}, req.images)
 
 
-def white_mask(image_path: str | Path, folder: Path) -> Path:
-    """An all-white mask the size of the picture: "change the whole thing"."""
+def white_mask(image_path: str | Path, folder: Path, empty: bool = False) -> Path:
+    """A mask the size of the picture: all white ("change the whole thing"),
+    or with ``empty`` all black ("nothing painted")."""
     with Image.open(image_path) as im:
         size = im.size
-    target = folder / f"easyaiedit_mask_full_{size[0]}x{size[1]}.png"
+    kind = "empty" if empty else "full"
+    target = folder / f"easyaiedit_mask_{kind}_{size[0]}x{size[1]}.png"
     if not target.exists():
-        Image.new("L", size, 255).save(target)
+        Image.new("L", size, 0 if empty else 255).save(target)
     return target
 
 
@@ -174,7 +177,8 @@ def run(
                 uploaded[key] = client.upload_file(uploadable(path))
         if req.tool.mask != NO_MASK and not req.mask_text.strip():
             mask = req.mask_file or str(white_mask(
-                req.images["image_in"], Path(tempfile.gettempdir())))
+                req.images["image_in"], Path(tempfile.gettempdir()),
+                empty=req.tool.unpainted_is_empty))
             uploaded["mask_in"] = client.upload_file(mask)
     except ComfyError as e:
         raise EditError(str(e)) from e

@@ -297,6 +297,8 @@ class ToolPage(QWidget):
         self.paint_mode.setChecked(True)
         modes.addWidget(self.paint_mode)
         modes.addWidget(self.name_mode)
+        if not self.tool.allow_name:
+            self.name_mode.setVisible(False)
         modes.addStretch(1)
         col.addLayout(modes)
 
@@ -373,6 +375,7 @@ class ToolPage(QWidget):
         self.name_mode.toggled.connect(self._on_mask_mode)
         if self.tool.name_first:
             self.name_mode.setChecked(True)
+        self._on_mask_mode(self.name_mode.isChecked())
         return box
 
     # ---------------------------------------------------------------- events
@@ -414,6 +417,8 @@ class ToolPage(QWidget):
         if by_name:
             hint = t("SAM 3.1 finds everything matching the name. Not sure what to call "
                      "it? Press Find objects and pick one from the list.")
+        elif self.tool.paint_hint:
+            hint = t(self.tool.paint_hint)
         elif self.tool.mask_required:
             hint = t("Paint over the thing (right-click erases, Ctrl + wheel sizes the "
                      "brush).")
