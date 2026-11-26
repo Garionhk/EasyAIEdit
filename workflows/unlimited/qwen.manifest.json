@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "tool": "unlimited",
+  "engine": "qwen",
+  "bindings": {
+    "model": [
+      "unet",
+      "unet_name"
+    ],
+    "lora_omni_strength": [
+      "lora_omni",
+      "strength_model"
+    ],
+    "image_in": [
+      "picture_1",
+      "image"
+    ],
+    "image_in_2": [
+      "picture_2",
+      "image"
+    ],
+    "image_in_3": [
+      "picture_3",
+      "image"
+    ],
+    "image_in_4": [
+      "picture_4",
+      "image"
+    ],
+    "image_in_5": [
+      "picture_5",
+      "image"
+    ],
+    "image_in_6": [
+      "picture_6",
+      "image"
+    ],
+    "image_in_7": [
+      "picture_7",
+      "image"
+    ],
+    "image_in_8": [
+      "picture_8",
+      "image"
+    ],
+    "image_in_9": [
+      "picture_9",
+      "image"
+    ],
+    "image_in_10": [
+      "picture_10",
+      "image"
+    ],
+    "prompt": [
+      "encode",
+      "prompt"
+    ],
+    "negative": [
+      "encode",
+      "negative_prompt"
+    ],
+    "width": [
+      "canvas",
+      "width"
+    ],
+    "height": [
+      "canvas",
+      "height"
+    ],
+    "seed": [
+      "sampler",
+      "seed"
+    ],
+    "steps": [
+      "sampler",
+      "steps"
+    ],
+    "output": [
+      "save",
+      "filename_prefix"
+    ]
+  },
+  "switches": {
+    "use_omni": "use_omni",
+    "use_canvas": "use_canvas"
+  },
+  "optional": [
+    "image_in",
+    "image_in_2",
+    "image_in_3",
+    "image_in_4",
+    "image_in_5",
+    "image_in_6",
+    "image_in_7",
+    "image_in_8",
+    "image_in_9",
+    "image_in_10"
+  ]
+}

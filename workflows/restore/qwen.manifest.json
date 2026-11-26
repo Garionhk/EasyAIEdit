@@ -28,8 +28,14 @@
       "prompt"
     ],
     "seed": [
-      "sampler",
-      "seed"
+      [
+        "sampler",
+        "seed"
+      ],
+      [
+        "turbo_noise",
+        "noise_seed"
+      ]
     ],
     "steps": [
       "sampler",
@@ -46,6 +52,9 @@
   },
   "switches": {
     "use_restore": "use_restore",
-    "use_turbo": "use_turbo"
+    "use_turbo": [
+      "use_turbo",
+      "turbo_path"
+    ]
   }
 }

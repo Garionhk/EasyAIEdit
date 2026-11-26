@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from app.i18n import N
-from app.workflows.build import KLEIN, QWEN
+from app.workflows.build import KLEIN, QWEN, UNLIMITED_NEGATIVE
 
 ENGINE_LABELS = {QWEN: "Qwen Image 2.1", KLEIN: "FLUX 3 Klein"}
 
@@ -69,6 +69,8 @@ class Tool:
     #: Nothing painted means "nothing extra", not "the whole picture" - for a
     #: tool that finds the area itself and the brush only adds to it.
     unpainted_is_empty: bool = False
+    #: Every picture may be left out (Unlimited: references are optional).
+    optional_images: bool = False
     #: Offers "Name it" (SAM 3.1) beside the brush.
     allow_name: bool = True
     #: The hint under the brush, when the usual one does not fit.
@@ -78,6 +80,11 @@ class Tool:
 
 
 KEEP = "Keep everything else exactly the same."
+
+#: The official Qwen Image 2.1 Turbo switch every Qwen tool has.
+TURBO_LABEL = N("Turbo (official, 8 steps)")
+TURBO_HINT = N("Comfy-Org's Turbo LoRA with its 8-step sampler: about three times "
+               "faster, with a little less detail.")
 
 
 # --- Restore + Upscale -----------------------------------------------------
@@ -122,7 +129,7 @@ RESTORE = Tool(
               limits=(1.0, 8.0, 0.5)),
         Field("strength", N("Restore strength"), "slider", 1.0, limits=(0.3, 1.2, 0.05),
               hint=N("Lower it for a very blurry photo, or for more of the model's own texture.")),
-        Field("turbo", N("Turbo (8 steps)"), "switch", True, engines=(QWEN,)),
+        Field("turbo", TURBO_LABEL, "switch", True, engines=(QWEN,), hint=TURBO_HINT),
     ),
     prompt=lambda v: RESTORE_PROMPTS.get(v.get("kind", "photo"), RESTORE_PROMPTS["photo"]),
     extra=_restore_extra,
@@ -486,7 +493,7 @@ CUTOUT = Tool(
               hint=N("Optional. Leave it empty to just take the thing out.")),
         Field("megapixels", N("Working size (megapixels)"), "slider", 1.5,
               limits=(1.0, 2.5, 0.25)),
-        Field("turbo", N("Turbo (8 steps)"), "switch", True),
+        Field("turbo", TURBO_LABEL, "switch", True, engines=(QWEN,), hint=TURBO_HINT),
     ),
     prompt=_cutout_prompt,
     extra=_cutout_extra,
@@ -554,8 +561,71 @@ WATERMARK = Tool(
 )
 
 
-TOOLS: tuple[Tool, ...] = (RESTORE, WATERMARK, EDIT_SPOT, CHANGE_WORDS, CUTOUT,
-                           OUTPAINT, CHARACTER_SHEET, OUTFIT_SWAP, PERSON_SWAP)
+# --- Qwen-Image-2.1-Unlimited ----------------------------------------------
+
+UNLIMITED_SHAPES = (("16:9", N("Wide 16:9")), ("9:16", N("Tall 9:16")),
+                    ("21:9", N("Very wide 21:9")), ("3:2", N("3:2")), ("2:3", N("2:3")),
+                    ("1:1", N("Square")), ("picture", N("Same as picture 1")))
+
+
+def _unlimited_extra(values: dict, engine: str, images=None) -> dict:
+    shape = values.get("shape", "16:9")
+    extra = {"steps": int(round(float(values.get("steps", 25)))),
+             "use_omni": bool(values.get("omni", True)),
+             "use_canvas": shape != "picture",
+             "negative": values.get("negative", "")}
+    if shape != "picture":
+        extra["width"], extra["height"] = sheet_size(shape, float(values.get("megapixels", 1.5)))
+    return extra
+
+
+def _unlimited_check(values: dict, images) -> str:
+    from app.i18n import t
+    if values.get("shape") == "picture" and not (images or {}).get("image_in"):
+        return t("\"Same as picture 1\" needs a picture 1.")
+    return ""
+
+
+UNLIMITED = Tool(
+    key="unlimited",
+    title=N("Qwen-Image-2.1-Unlimited"),
+    icon="♾",
+    blurb=N("Write what you want and give up to ten pictures to work from - a "
+            "face, a product, a place. Call them <image 1>, <image 2> and so on in "
+            "the prompt. Uses chatrlabs' Qwen Image 2.1 step90000 model."),
+    engines=(QWEN,),
+    images=tuple(("image_in" if i == 1 else f"image_in_{i}", N("Picture {n}"))
+                 for i in range(1, 11)),
+    optional_images=True,
+    fields=(
+        Field("prompt", N("Prompt"), "text", "",
+              hint=N("For example: <image 1> as a superhero above a city at night, "
+                     "holding the can from <image 2>.")),
+        Field("negative", N("Negative prompt"), "text", UNLIMITED_NEGATIVE),
+        Field("shape", N("Canvas"), "choice", "16:9", options=UNLIMITED_SHAPES),
+        Field("megapixels", N("Size (megapixels)"), "slider", 1.5, limits=(0.5, 3.0, 0.1)),
+        Field("steps", N("Steps"), "slider", 25, limits=(8, 40, 1)),
+        Field("omni", N("Omni Turbo LoRA"), "switch", True),
+    ),
+    prompt=lambda v: v.get("prompt", "").strip(),
+    extra=_unlimited_extra,
+    check=_unlimited_check,
+    required=(("prompt", N("Write a prompt.")),),
+)
+
+
+def _with_turbo(tool: Tool) -> Tool:
+    """Give every Qwen tool the official Turbo switch, if it has none yet."""
+    if QWEN not in tool.engines or any(f.key == "turbo" for f in tool.fields):
+        return tool
+    tool.fields = tool.fields + (
+        Field("turbo", TURBO_LABEL, "switch", False, engines=(QWEN,), hint=TURBO_HINT),)
+    return tool
+
+
+TOOLS: tuple[Tool, ...] = tuple(_with_turbo(t) for t in (
+    RESTORE, WATERMARK, EDIT_SPOT, CHANGE_WORDS, CUTOUT, OUTPAINT, CHARACTER_SHEET,
+    OUTFIT_SWAP, PERSON_SWAP)) + (UNLIMITED,)
 BY_KEY = {tool.key: tool for tool in TOOLS}
 
 

@@ -37,17 +37,32 @@ KLEIN_UNET = "Flux 3 Klein\\flux3_image_klein_sd_int8_convrot.safetensors"
 KLEIN_CLIP = "Flux 3 Klein\\qwen3vl_4b_int8_convrot.safetensors"
 KLEIN_VAE = "Flux 3 Klein\\flux2-vae.safetensors"
 
-#: AusBoss's LoRAs and Viggle's Turbo, installed by EasyAIEdit Setup.
+#: AusBoss's LoRAs and the official Qwen 2.1 Turbo LoRA, installed by Setup.
 LORAS = {
     "restore": {QWEN: "EasyAIEdit\\qwen-image-2.1-restore.safetensors",
                 KLEIN: "EasyAIEdit\\flux-3-image-klein-restore.safetensors"},
     "consistency": {QWEN: "EasyAIEdit\\qwen-image-2.1-consistency.safetensors",
                     KLEIN: "EasyAIEdit\\flux-3-image-klein-consistency.safetensors"},
     "outfit": {QWEN: "EasyAIEdit\\qwen-image-2.1-outfit-swap.safetensors"},
-    "turbo": {QWEN: "EasyAIEdit\\Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors"},
+    #: Comfy-Org's official Turbo LoRA, used with the Turbo template's sampler.
+    "turbo": {QWEN: "EasyAIEdit\\qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors"},
     "outpaint": {QWEN: "EasyAIEdit\\qwen-image-2.1-outpaint-v2.safetensors",
                  KLEIN: "EasyAIEdit\\flux-3-image-klein-outpaint.safetensors"},
 }
+
+#: The sigmas of Comfy-Org's Qwen Image 2.1 Turbo template: 8 steps.
+TURBO_SIGMAS = "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+
+#: Qwen-Image-2.1-Unlimited: chatrlabs' step90000 finetune and its Omni Turbo LoRA.
+UNLIMITED_UNET = "QWEN 2.1\\qwen-image-2.1-step90000-INT8-ConvRot-comfy.safetensors"
+UNLIMITED_LORA = "QWEN 2.1\\chatrlabs-omni-turbo-8step-fp32.safetensors"
+UNLIMITED_NEGATIVE = (
+    "simplified chinese, wrong characters, extra text, watermark, logo, blurry, lowres, "
+    "deformed hands, extra fingers, cartoon, illustration, airbrushed skin, big "
+    "voluminous hair, wind-swept hair, lingerie, nudity")
+
+#: How many reference pictures Unlimited takes, as in the sample workflow.
+UNLIMITED_PICTURES = 10
 
 #: Strength each LoRA is loaded at, where AusBoss's card says other than 1.0.
 LORA_STRENGTH = {("outpaint", KLEIN): 1.5}
@@ -78,24 +93,45 @@ class Graph:
         }
         return node_id
 
+    #: picture bindings that may be left empty (see graph.Workflow.optional)
+    optional: list = field(default_factory=list)
+
     def bind(self, key: str, node_id: str, input_name: str) -> None:
-        self.bindings[key] = [node_id, input_name]
+        """Bind a key; binding it again sends the same value to both places."""
+        target = [node_id, input_name]
+        current = self.bindings.get(key)
+        if current is None:
+            self.bindings[key] = target
+        elif isinstance(current[0], str):
+            self.bindings[key] = [current, target]
+        else:
+            current.append(target)
 
     def switch(self, key: str, node_id: str, on_true, on_false, default: bool,
                title: str = "") -> list:
+        """A switch; a second switch with the same key is flipped with it."""
         self.add(node_id, "ComfySwitchNode", title or key,
                  switch=default, on_true=on_true, on_false=on_false)
-        self.switches[key] = node_id
+        current = self.switches.get(key)
+        if current is None:
+            self.switches[key] = node_id
+        elif isinstance(current, str):
+            self.switches[key] = [current, node_id]
+        else:
+            current.append(node_id)
         return out(node_id)
 
     def manifest(self, tool: str, engine: str) -> dict:
-        return {
+        manifest = {
             "version": 1,
             "tool": tool,
             "engine": engine,
             "bindings": self.bindings,
             "switches": self.switches,
         }
+        if self.optional:
+            manifest["optional"] = self.optional
+        return manifest
 
 
 def out(node_id: str, slot: int = 0) -> list:
@@ -138,9 +174,18 @@ def _lora(g: Graph, model: list, name: str, engine: str, on: bool = True) -> lis
                     title=f"Use {name} LoRA")
 
 
-def _model(g: Graph, engine: str, model: list, loras: tuple[str, ...]) -> list:
+def _model(g: Graph, engine: str, model: list, loras: tuple[str, ...],
+           turbo: bool = True) -> list:
+    """The diffusion model with its LoRAs, ready for the sampler.
+
+    Every Qwen graph gets the official Turbo LoRA last, switched off by
+    default: ``use_turbo`` turns it on together with the 8-step sampler that
+    _sample builds beside the normal one.
+    """
     for name in loras:
         model = _lora(g, model, name, engine)
+    if engine == QWEN and turbo and "turbo" not in loras:
+        model = _lora(g, model, "turbo", engine, on=False)
     if engine == QWEN:
         # AusBoss puts the cache after the LoRAs: it caches the patched model.
         g.add("cache", "QwenImage21Cache", model=model, device="auto", dtype="default")
@@ -228,7 +273,23 @@ def _sample(g: Graph, engine: str, model: list, positive: list, negative: list,
           cfg=1.0, sampler_name="euler", scheduler="simple", denoise=1.0)
     g.bind("seed", "sampler", "seed")
     g.bind("steps", "sampler", "steps")
-    return out("sampler")
+    if "lora_turbo" not in g.nodes:
+        return out("sampler")
+
+    # The official Turbo template's sampler: eight fixed sigmas, CFG 1. It
+    # sits beside the normal sampler; "use_turbo" picks one and turns the
+    # Turbo LoRA on with it, and the other path is pruned before sending.
+    g.add("turbo_noise", "RandomNoise", "Turbo noise", noise_seed=1)
+    g.bind("seed", "turbo_noise", "noise_seed")
+    g.add("turbo_select", "KSamplerSelect", sampler_name="euler")
+    g.add("turbo_sigmas", "ManualSigmas", "Turbo: 8 steps", sigmas=TURBO_SIGMAS)
+    g.add("turbo_guider", "CFGGuider", model=model, positive=positive,
+          negative=negative, cfg=1.0)
+    g.add("turbo_sampler", "SamplerCustomAdvanced", "Turbo sampler",
+          noise=out("turbo_noise"), guider=out("turbo_guider"),
+          sampler=out("turbo_select"), sigmas=out("turbo_sigmas"), latent_image=latent)
+    return g.switch("use_turbo", "turbo_path", out("turbo_sampler"), out("sampler"),
+                    False, title="Turbo or normal sampler")
 
 
 def _decode(g: Graph, engine: str, samples: list, vae: list) -> list:
@@ -546,6 +607,7 @@ def watermark() -> Graph:
     """
     g = Graph()
     model, clip, vae = _loaders(g, QWEN)
+    model = _model(g, QWEN, model, ())
     photo = _image(g, "photo", "image_in", "Photo")
 
     g.add("encode", "TextEncodeQwenImage21", "Edit instruction", clip=clip,
@@ -633,6 +695,53 @@ def watermark() -> Graph:
     return g
 
 
+def unlimited() -> Graph:
+    """Qwen-Image-2.1-Unlimited: a free prompt and up to ten reference pictures.
+
+    GarionHK's Qwen_image_2.1_00081 workflow: chatrlabs' step90000 finetune
+    with its Omni Turbo LoRA, 25 steps at CFG 1. Pictures are called
+    <image 1>... in the prompt; any slot left empty is removed. The canvas is
+    either a chosen size or, with "use_canvas" off, picture 1's own shape.
+    """
+    g = Graph()
+    g.add("unet", "UNETLoader", "Qwen-Image-2.1-Unlimited",
+          unet_name=UNLIMITED_UNET, weight_dtype="default")
+    g.bind("model", "unet", "unet_name")
+    g.add("clip", "CLIPLoader", "Qwen text encoder",
+          clip_name=QWEN_CLIP, type="qwen_image", device="default")
+    g.add("vae", "VAELoader", "Qwen VAE", vae_name=QWEN_VAE)
+    g.add("lora_omni", "LoraLoaderModelOnly", "LoRA: Omni Turbo", model=out("unet"),
+          lora_name=UNLIMITED_LORA, strength_model=1.0)
+    g.bind("lora_omni_strength", "lora_omni", "strength_model")
+    model = g.switch("use_omni", "use_omni", out("lora_omni"), out("unet"), True,
+                     title="Use Omni Turbo LoRA")
+    g.add("cache", "QwenImage21Cache", model=model, device="auto", dtype="default")
+
+    refs = {}
+    for i in range(1, UNLIMITED_PICTURES + 1):
+        key = "image_in" if i == 1 else f"image_in_{i}"
+        refs[f"images.image_{i}"] = _image(g, f"picture_{i}", key, f"Picture {i}")
+        g.optional.append(key)
+    g.add("encode", "TextEncodeQwenImage21", "Prompt + pictures", clip=out("clip"),
+          prompt="", negative_prompt=UNLIMITED_NEGATIVE, resolution=0, vae=out("vae"),
+          **refs)
+    g.bind("prompt", "encode", "prompt")
+    g.bind("negative", "encode", "negative_prompt")
+
+    g.add("canvas", "EmptyLatentImage", "Canvas", width=1632, height=928, batch_size=1)
+    g.bind("width", "canvas", "width")
+    g.bind("height", "canvas", "height")
+    latent = g.switch("use_canvas", "use_canvas", out("canvas"), out("encode", 2), True,
+                      title="Chosen size or picture 1's")
+    g.add("sampler", "KSampler", "Sampler", model=out("cache"), positive=out("encode", 0),
+          negative=out("encode", 1), latent_image=latent, seed=1, steps=25, cfg=1.0,
+          sampler_name="euler", scheduler="simple", denoise=1.0)
+    g.bind("seed", "sampler", "seed")
+    g.bind("steps", "sampler", "steps")
+    _save(g, _decode(g, QWEN, out("sampler"), out("vae")), "unlimited")
+    return g
+
+
 #: (tool, engine) -> builder. The single list of what exists.
 WORKFLOWS = {
     ("edit_spot", QWEN): lambda: region_edit("edit_spot", QWEN),
@@ -653,6 +762,7 @@ WORKFLOWS = {
     ("outpaint", KLEIN): lambda: outpaint(KLEIN),
     ("cutout", QWEN): cutout,
     ("watermark", QWEN): watermark,
+    ("unlimited", QWEN): unlimited,
     ("mask_preview", "any"): mask_preview,
     ("find_objects", QWEN): lambda: find_objects(QWEN),
     ("find_objects", KLEIN): lambda: find_objects(KLEIN),

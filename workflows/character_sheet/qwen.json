@@ -29,11 +29,42 @@
       "title": "Qwen VAE"
     }
   },
+  "lora_turbo": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "EasyAIEdit\\qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: turbo"
+    }
+  },
+  "use_turbo": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_true": [
+        "lora_turbo",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use turbo LoRA"
+    }
+  },
   "cache": {
     "class_type": "QwenImage21Cache",
     "inputs": {
       "model": [
-        "unet",
+        "use_turbo",
         0
       ],
       "device": "auto",
@@ -116,11 +147,104 @@
       "title": "Sampler"
     }
   },
+  "turbo_noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 1
+    },
+    "_meta": {
+      "title": "Turbo noise"
+    }
+  },
+  "turbo_select": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "turbo_sigmas": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+    },
+    "_meta": {
+      "title": "Turbo: 8 steps"
+    }
+  },
+  "turbo_guider": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "cache",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "cfg": 1.0
+    },
+    "_meta": {
+      "title": "CFGGuider"
+    }
+  },
+  "turbo_sampler": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "turbo_noise",
+        0
+      ],
+      "guider": [
+        "turbo_guider",
+        0
+      ],
+      "sampler": [
+        "turbo_select",
+        0
+      ],
+      "sigmas": [
+        "turbo_sigmas",
+        0
+      ],
+      "latent_image": [
+        "canvas",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turbo sampler"
+    }
+  },
+  "turbo_path": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": false,
+      "on_true": [
+        "turbo_sampler",
+        0
+      ],
+      "on_false": [
+        "sampler",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turbo or normal sampler"
+    }
+  },
   "decode": {
     "class_type": "VAEDecode",
     "inputs": {
       "samples": [
-        "sampler",
+        "turbo_path",
         0
       ],
       "vae": [

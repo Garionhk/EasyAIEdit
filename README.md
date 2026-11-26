@@ -1,7 +1,7 @@
 # EasyAIEdit
 
 Photo edits with **Qwen Image 2.1** and **FLUX 3 Klein**, running on the ComfyUI that
-[EasyAI](https://github.com/Garionhk/EasyAI) installed. Nine tools, each its own page in the left-hand list:
+[EasyAI](https://github.com/Garionhk/EasyAI) installed. Ten tools, each its own page in the left-hand list:
 
 | Tool | What it does | Engines |
 |---|---|---|
@@ -14,6 +14,13 @@ Photo edits with **Qwen Image 2.1** and **FLUX 3 Klein**, running on the ComfyUI
 | 🧍 Character sheet | One photo of a person → a front / side / back turnaround sheet | Qwen, Klein |
 | 👗 Outfit swap | Dresses the person in picture 1 in the clothes from picture 2 | Qwen |
 | 👥 Person swap | Puts the person from picture 2 into the scene in picture 1 | Qwen, Klein |
+| ♾ Qwen-Image-2.1-Unlimited | A free prompt with up to ten reference pictures (`<image 1>`, `<image 2>` …) on a canvas of the size you choose, using chatrlabs' step90000 model | Qwen (own model) |
+
+**Turbo:** every Qwen tool has an on/off **Turbo** switch. It uses Comfy-Org's
+official Qwen Image 2.1 Turbo LoRA with the sampler from their Turbo template
+(8 fixed steps, CFG 1), which makes a run about three times faster for a little
+less detail. It's on by default for Restore and Cut out, as in AusBoss's
+workflows, and off everywhere else.
 
 The workflows follow AusBoss's ComfyUI workflows and LoRA cards from the video
 *I threw a ton of edits at Qwen Image 2.1, FLUX 3 Klein and FIBO 2*. They are
@@ -77,8 +84,9 @@ EasyAIEdit Setup fills in only what is missing (`setup/catalog.json`):
 |---|---|---|
 | Qwen Image 2.1 | int8 diffusion model, Qwen3-VL 8B encoder, VAE (17 GB) | `diffusion_models/`, `clip/`, `vae/` under `QWEN 2.1/` |
 | FLUX 3 Klein | distilled int8 model, Qwen3-VL 4B encoder, VAE (11 GB, gated: needs a Hugging Face token) | under `Flux 3 Klein/` |
-| LoRAs | AusBoss Restore / Consistency / Outfit Swap / Outpaint (Qwen), Restore / Consistency / Outpaint (Klein), Viggle Turbo | `loras/EasyAIEdit/` |
+| LoRAs | AusBoss Restore / Consistency / Outfit Swap / Outpaint (Qwen), Restore / Consistency / Outpaint (Klein), and the official Qwen 2.1 Turbo LoRA (Comfy-Org) | `loras/EasyAIEdit/` |
 | SAM 3.1 | for Mask by name | `checkpoints/` |
+| Qwen-Image-2.1-Unlimited (unticked by default) | chatrlabs' [step90000 INT8 model](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized) (7.3 GB) and [Omni Turbo LoRA](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-LoRA-v0.1) (671 MB) | `diffusion_models/QWEN 2.1/`, `loras/QWEN 2.1/` |
 
 The LoRAs and SAM 3.1 are optional, and every tool still runs without them:
 

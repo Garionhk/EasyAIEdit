@@ -29,13 +29,17 @@ def test_files_match_the_builder(key):
 def test_bindings_point_at_real_unwired_inputs(key):
     tool, engine = key
     workflow = wf.load(WORKFLOW_DIR / tool / f"{engine}.json")
-    for name, (node_id, input_name) in workflow.bindings.items():
-        assert node_id in workflow.graph, f"{name} -> missing node {node_id}"
-        inputs = workflow.graph[node_id]["inputs"]
-        assert input_name in inputs, f"{name} -> {node_id}.{input_name} missing"
-        assert not wf.is_link(inputs[input_name]), f"{name} is wired"
-    for name, node_id in workflow.switches.items():
-        assert workflow.graph[node_id]["class_type"] == wf.SWITCH, name
+    for name, target in workflow.bindings.items():
+        for node_id, input_name in wf.binding_targets(target):
+            assert node_id in workflow.graph, f"{name} -> missing node {node_id}"
+            inputs = workflow.graph[node_id]["inputs"]
+            assert input_name in inputs, f"{name} -> {node_id}.{input_name} missing"
+            assert not wf.is_link(inputs[input_name]), f"{name} is wired"
+    for name, target in workflow.switches.items():
+        for node_id in wf.switch_targets(target):
+            assert workflow.graph[node_id]["class_type"] == wf.SWITCH, name
+    for name in workflow.optional:
+        assert name in workflow.bindings, f"optional {name} is not bound"
 
 
 @pytest.mark.parametrize("key", list(WORKFLOWS), ids=lambda k: f"{k[0]}-{k[1]}")
@@ -109,8 +113,50 @@ def test_restore_turbo_switch_sets_steps():
                     {"image_in": "a.png"})
     off = edit.build(_request("restore", "qwen", values={"turbo": False}), WORKFLOW_DIR,
                      {"image_in": "a.png"})
-    assert on["sampler"]["inputs"]["steps"] == 8 and "lora_turbo" in on
-    assert off["sampler"]["inputs"]["steps"] == 25 and "lora_turbo" not in off
+    # Turbo: the official LoRA and the template's 8-sigma sampler, nothing else.
+    assert "lora_turbo" in on and "turbo_sampler" in on and "sampler" not in on
+    assert on["decode"]["inputs"]["samples"] == ["turbo_sampler", 0]
+    assert len(on["turbo_sigmas"]["inputs"]["sigmas"].split(",")) == 9   # 8 steps
+    assert on["turbo_guider"]["inputs"]["cfg"] == 1.0
+    assert on["turbo_noise"]["inputs"]["noise_seed"] == 5            # the seed reaches it
+    assert off["sampler"]["inputs"]["steps"] == 25
+    assert "lora_turbo" not in off and "turbo_sampler" not in off
+
+
+@pytest.mark.parametrize("tool_key", [t.key for t in TOOLS if "qwen" in t.engines
+                                      and t.key != "unlimited"])
+def test_every_qwen_tool_has_the_official_turbo(tool_key):
+    from app.workflows.build import LORAS
+    tool = BY_KEY[tool_key]
+    assert any(f.key == "turbo" for f in tool.fields)
+    req = _request(tool_key, "qwen", values={"turbo": True, "instruction": "x",
+                                             "new_text": "x", "what": "x"},
+                   mask_text="x" if tool.mask != "none" else "")
+    graph = edit.build(req, WORKFLOW_DIR, _uploaded(req))
+    assert graph["lora_turbo"]["inputs"]["lora_name"] == LORAS["turbo"]["qwen"]
+    assert "turbo_sampler" in graph and "sampler" not in graph
+
+
+def test_klein_has_no_turbo():
+    req = _request("edit_spot", "klein", values={"turbo": True, "instruction": "x"})
+    graph = edit.build(req, WORKFLOW_DIR, _uploaded(req))
+    assert "lora_turbo" not in graph and "sampler" in graph
+
+
+def test_one_switch_flips_several_nodes_and_one_value_reaches_several_inputs():
+    workflow = wf.Workflow(path=Path("x.json"), graph={
+        "a": {"class_type": "LoadImage", "inputs": {"image": "a"}},
+        "b": {"class_type": "LoadImage", "inputs": {"image": "b"}},
+        "s1": {"class_type": wf.SWITCH, "inputs": {"switch": False, "on_true": ["a", 0],
+                                                   "on_false": ["b", 0]}},
+        "s2": {"class_type": wf.SWITCH, "inputs": {"switch": False, "on_true": ["a", 0],
+                                                   "on_false": ["b", 0]}},
+        "out1": {"class_type": "SaveImage", "inputs": {"images": ["s1", 0]}},
+        "out2": {"class_type": "SaveImage", "inputs": {"images": ["s2", 0]}},
+    }, bindings={"name": [["a", "image"], ["b", "image"]]}, switches={"go": ["s1", "s2"]})
+    graph, _ = wf.apply(workflow, {"go": True, "name": "z.png"})
+    assert graph["out1"]["inputs"]["images"] == ["a", 0] == graph["out2"]["inputs"]["images"]
+    assert graph["a"]["inputs"]["image"] == "z.png" and "b" not in graph
 
 
 def test_renamed_model_is_swapped_in():

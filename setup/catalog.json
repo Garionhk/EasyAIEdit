@@ -3,21 +3,45 @@
   "groups": {
     "qwen": {
       "label": "Qwen Image 2.1 (the main engine)",
-      "models": ["qwen_unet", "qwen_clip", "qwen_vae"]
+      "models": [
+        "qwen_unet",
+        "qwen_clip",
+        "qwen_vae"
+      ]
     },
     "klein": {
       "label": "FLUX 3 Klein (second engine; needs a Hugging Face account)",
-      "models": ["klein_unet", "klein_clip", "klein_vae"]
+      "models": [
+        "klein_unet",
+        "klein_clip",
+        "klein_vae"
+      ]
     },
     "loras": {
-      "label": "AusBoss's Restore, Consistency and Outfit Swap LoRAs, and Viggle Turbo",
-      "models": ["lora_restore_qwen", "lora_consistency_qwen", "lora_outfit_qwen",
-                 "lora_turbo_qwen", "lora_outpaint_qwen", "lora_restore_klein",
-                 "lora_consistency_klein", "lora_outpaint_klein"]
+      "label": "AusBoss's Restore, Consistency, Outfit Swap and Outpaint LoRAs, and the official Qwen 2.1 Turbo LoRA",
+      "models": [
+        "lora_restore_qwen",
+        "lora_consistency_qwen",
+        "lora_outfit_qwen",
+        "lora_turbo_qwen",
+        "lora_outpaint_qwen",
+        "lora_restore_klein",
+        "lora_consistency_klein",
+        "lora_outpaint_klein"
+      ]
     },
     "sam3": {
       "label": "SAM 3.1, for Mask by name",
-      "models": ["sam3"]
+      "models": [
+        "sam3"
+      ]
+    },
+    "unlimited": {
+      "label": "Qwen-Image-2.1-Unlimited (chatrlabs step90000 model + Omni Turbo LoRA)",
+      "models": [
+        "unlimited_unet",
+        "unlimited_lora"
+      ]
     }
   },
   "models": {
@@ -86,10 +110,10 @@
     },
     "lora_turbo_qwen": {
       "dir": "loras",
-      "name": "EasyAIEdit\\Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
-      "url": "https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/main/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
-      "bytes": 679604800,
-      "sha256": "0c98591700346f9777051d4e6fa29aa94519abec0d85b1f1f672a2a3db8c94b3"
+      "name": "EasyAIEdit\\qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/loras/qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors",
+      "bytes": 913314512,
+      "sha256": "208dd43250e1e01467ba190572ae2e7107a7870ec1ff026bc65f791fa1e80e95"
     },
     "lora_outpaint_qwen": {
       "dir": "loras",
@@ -125,6 +149,20 @@
       "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors",
       "bytes": 1745546848,
       "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03"
+    },
+    "unlimited_unet": {
+      "dir": "diffusion_models",
+      "name": "QWEN 2.1\\qwen-image-2.1-step90000-INT8-ConvRot-comfy.safetensors",
+      "url": "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main/qwen-image-2.1-step90000-INT8-ConvRot-comfy.safetensors",
+      "bytes": 7256791144,
+      "sha256": "90ad49ec21d9477f8ae4f976ba9a9a5d97b8c4248b813eae2cc214a2f50f490e"
+    },
+    "unlimited_lora": {
+      "dir": "loras",
+      "name": "QWEN 2.1\\chatrlabs-omni-turbo-8step-fp32.safetensors",
+      "url": "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-LoRA-v0.1/resolve/main/chatrlabs-omni-turbo-8step-fp32.safetensors",
+      "bytes": 671148320,
+      "sha256": "77e8863bed85e7baebd31e242810a708e11071674e42b7c21b0ff9c88cd94b43"
     }
   }
 }

@@ -60,9 +60,9 @@ def prompt_for(req: Request) -> str:
 def check(req: Request) -> str:
     """What is missing from the answers, in a sentence; empty when all is well."""
     from app.i18n import t
-    for key, label in req.tool.images:
-        if not req.images.get(key):
-            return t("Add a picture for {slot}.", slot=t(label))
+    for index, (key, label) in enumerate(req.tool.images, start=1):
+        if not req.images.get(key) and not req.tool.optional_images:
+            return t("Add a picture for {slot}.", slot=t(label, n=index))
     for key, message in req.tool.required:
         if not str(req.values.get(key, "")).strip():
             return t(message)
@@ -116,6 +116,8 @@ def values_for(req: Request, uploaded: dict[str, str]) -> dict:
     values = dict(uploaded)
     values["prompt"] = prompt_for(req)
     values["seed"] = req.resolved_seed()
+    if "turbo" in req.values:
+        values["use_turbo"] = bool(req.values["turbo"])
     values.update(req.tool.extra(req.values, req.engine, req.images))
     if req.tool.mask != NO_MASK:
         by_name = bool(req.mask_text.strip())

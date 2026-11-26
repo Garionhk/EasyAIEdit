@@ -7,6 +7,10 @@
       "unet",
       "unet_name"
     ],
+    "lora_turbo_strength": [
+      "lora_turbo",
+      "strength_model"
+    ],
     "image_in": [
       "photo",
       "image"
@@ -20,8 +24,14 @@
       "resolution"
     ],
     "seed": [
-      "sampler",
-      "seed"
+      [
+        "sampler",
+        "seed"
+      ],
+      [
+        "turbo_noise",
+        "noise_seed"
+      ]
     ],
     "steps": [
       "sampler",
@@ -41,6 +51,10 @@
     ]
   },
   "switches": {
+    "use_turbo": [
+      "use_turbo",
+      "turbo_path"
+    ],
     "only_painted": "only_painted"
   }
 }

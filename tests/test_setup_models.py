@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app.workflows.build import (
     KLEIN_CLIP, KLEIN_UNET, KLEIN_VAE, LORAS, QWEN_CLIP, QWEN_UNET, QWEN_VAE, SAM3,
+    UNLIMITED_LORA, UNLIMITED_UNET,
 )
 from setup import models
 
@@ -10,7 +11,8 @@ from setup import models
 def test_catalog_names_are_what_the_workflows_ask_for():
     """A file the installer puts somewhere the workflow does not look is no help."""
     names = {m.name for m in models.models_in(list(models.load_catalog()["groups"]))}
-    wanted = {QWEN_UNET, QWEN_CLIP, QWEN_VAE, KLEIN_UNET, KLEIN_CLIP, KLEIN_VAE, SAM3}
+    wanted = {QWEN_UNET, QWEN_CLIP, QWEN_VAE, KLEIN_UNET, KLEIN_CLIP, KLEIN_VAE, SAM3,
+              UNLIMITED_UNET, UNLIMITED_LORA}
     wanted |= {name for per_engine in LORAS.values() for name in per_engine.values()}
     assert wanted == names
 

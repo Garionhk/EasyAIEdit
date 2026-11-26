@@ -1,0 +1,325 @@
+{
+  "unet": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "QWEN 2.1\\qwen-image-2.1-step90000-INT8-ConvRot-comfy.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Qwen-Image-2.1-Unlimited"
+    }
+  },
+  "clip": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "QWEN 2.1\\qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen text encoder"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "QWEN 2.1\\qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "_meta": {
+      "title": "Qwen VAE"
+    }
+  },
+  "lora_omni": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "unet",
+        0
+      ],
+      "lora_name": "QWEN 2.1\\chatrlabs-omni-turbo-8step-fp32.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "LoRA: Omni Turbo"
+    }
+  },
+  "use_omni": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "lora_omni",
+        0
+      ],
+      "on_false": [
+        "unet",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Use Omni Turbo LoRA"
+    }
+  },
+  "cache": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": [
+        "use_omni",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": {
+      "title": "QwenImage21Cache"
+    }
+  },
+  "picture_1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 1"
+    }
+  },
+  "picture_2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 2"
+    }
+  },
+  "picture_3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 3"
+    }
+  },
+  "picture_4": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 4"
+    }
+  },
+  "picture_5": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 5"
+    }
+  },
+  "picture_6": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 6"
+    }
+  },
+  "picture_7": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 7"
+    }
+  },
+  "picture_8": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 8"
+    }
+  },
+  "picture_9": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 9"
+    }
+  },
+  "picture_10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "Picture 10"
+    }
+  },
+  "encode": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "clip",
+        0
+      ],
+      "prompt": "",
+      "negative_prompt": "simplified chinese, wrong characters, extra text, watermark, logo, blurry, lowres, deformed hands, extra fingers, cartoon, illustration, airbrushed skin, big voluminous hair, wind-swept hair, lingerie, nudity",
+      "resolution": 0,
+      "vae": [
+        "vae",
+        0
+      ],
+      "images.image_1": [
+        "picture_1",
+        0
+      ],
+      "images.image_2": [
+        "picture_2",
+        0
+      ],
+      "images.image_3": [
+        "picture_3",
+        0
+      ],
+      "images.image_4": [
+        "picture_4",
+        0
+      ],
+      "images.image_5": [
+        "picture_5",
+        0
+      ],
+      "images.image_6": [
+        "picture_6",
+        0
+      ],
+      "images.image_7": [
+        "picture_7",
+        0
+      ],
+      "images.image_8": [
+        "picture_8",
+        0
+      ],
+      "images.image_9": [
+        "picture_9",
+        0
+      ],
+      "images.image_10": [
+        "picture_10",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Prompt + pictures"
+    }
+  },
+  "canvas": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1632,
+      "height": 928,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Canvas"
+    }
+  },
+  "use_canvas": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_true": [
+        "canvas",
+        0
+      ],
+      "on_false": [
+        "encode",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Chosen size or picture 1's"
+    }
+  },
+  "sampler": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "cache",
+        0
+      ],
+      "positive": [
+        "encode",
+        0
+      ],
+      "negative": [
+        "encode",
+        1
+      ],
+      "latent_image": [
+        "use_canvas",
+        0
+      ],
+      "seed": 1,
+      "steps": 25,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sampler",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "rgb": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "decode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Drop the alpha"
+    }
+  },
+  "save": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "rgb",
+        0
+      ],
+      "filename_prefix": "EasyAIEdit/unlimited"
+    },
+    "_meta": {
+      "title": "Save"
+    }
+  }
+}

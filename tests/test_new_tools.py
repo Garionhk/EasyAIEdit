@@ -243,3 +243,67 @@ def test_watermark_page_has_no_name_option(qt_app, cfg):
     page = ToolPage(WATERMARK, cfg)
     assert not page.name_mode.isVisibleTo(page)
     assert "added to what is found automatically" in page.mask_hint.text()
+
+
+# --- Qwen-Image-2.1-Unlimited -------------------------------------------------
+
+from app.tools import UNLIMITED  # noqa: E402
+from app.workflows.build import UNLIMITED_LORA, UNLIMITED_UNET  # noqa: E402
+
+
+def _unlimited(images: dict, **values) -> edit.Request:
+    return edit.Request(tool=UNLIMITED, engine="qwen", images=images,
+                        values={**defaults(UNLIMITED), "prompt": "a lighthouse", **values},
+                        seed=4)
+
+
+@pytest.mark.parametrize("count", [0, 1, 3])
+def test_unlimited_keeps_only_the_pictures_given(count):
+    keys = ["image_in"] + [f"image_in_{i}" for i in range(2, 11)]
+    given = {k: f"{k}.png" for k in keys[:count]}
+    req = _unlimited({k: "" for k in keys} | given)
+    assert edit.check(req) == ""
+    graph = edit.build(req, WORKFLOW_DIR, given)
+    loaders = [n for n in graph.values() if n["class_type"] == "LoadImage"]
+    assert len(loaders) == count
+    refs = [k for k in graph["encode"]["inputs"] if k.startswith("images.")]
+    assert refs == [f"images.image_{i}" for i in range(1, count + 1)]
+    assert graph["unet"]["inputs"]["unet_name"] == UNLIMITED_UNET
+    assert graph["lora_omni"]["inputs"]["lora_name"] == UNLIMITED_LORA
+    assert graph["sampler"]["inputs"]["steps"] == 25 and graph["sampler"]["inputs"]["cfg"] == 1.0
+
+
+def test_unlimited_canvas_size_or_picture_one():
+    req = _unlimited({"image_in": "a.png"}, shape="16:9", megapixels=1.5)
+    graph = edit.build(req, WORKFLOW_DIR, {"image_in": "a.png"})
+    width, height = graph["canvas"]["inputs"]["width"], graph["canvas"]["inputs"]["height"]
+    assert graph["sampler"]["inputs"]["latent_image"] == ["canvas", 0]
+    assert width % 32 == 0 and height % 32 == 0 and width > height
+    req = _unlimited({"image_in": "a.png"}, shape="picture")
+    graph = edit.build(req, WORKFLOW_DIR, {"image_in": "a.png"})
+    assert "canvas" not in graph
+    assert graph["sampler"]["inputs"]["latent_image"] == ["encode", 2]
+
+
+def test_unlimited_checks():
+    assert "prompt" in edit.check(_unlimited({}, prompt="")).lower()
+    assert "picture 1" in edit.check(_unlimited({}, shape="picture"))
+
+
+def test_unlimited_omni_off_and_negative():
+    req = _unlimited({}, omni=False, negative="no text")
+    graph = edit.build(req, WORKFLOW_DIR, {})
+    assert "lora_omni" not in graph
+    assert graph["cache"]["inputs"]["model"] == ["unet", 0]
+    assert graph["encode"]["inputs"]["negative_prompt"] == "no text"
+
+
+def test_unlimited_slots_appear_one_at_a_time(qt_app, cfg, tmp_path):
+    from app.ui.tool_page import ToolPage
+    page = ToolPage(UNLIMITED, cfg)
+    zones = list(page._zones.values())
+    visible = lambda: [z.isVisibleTo(page) for z in zones]   # noqa: E731
+    assert visible()[:3] == [True, False, False]
+    zones[0].set_path(_photo(tmp_path))
+    assert visible()[:3] == [True, True, False]
+    assert zones[1].title.text() == "Picture 2"

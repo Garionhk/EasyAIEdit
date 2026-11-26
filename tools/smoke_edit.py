@@ -38,7 +38,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("tool", choices=sorted(BY_KEY))
     ap.add_argument("engine", choices=("qwen", "klein"))
-    ap.add_argument("images", nargs="+")
+    ap.add_argument("images", nargs="*")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--mask", default="", help="a black-and-white mask PNG")
     ap.add_argument("--mask-text", default="")

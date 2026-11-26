@@ -29,7 +29,8 @@ def _check(caps):
 
 
 def test_everything_there():
-    status = _check(_caps(loras=[LORAS["consistency"]["qwen"]], checkpoints=[SAM3]))
+    status = _check(_caps(loras=[LORAS["consistency"]["qwen"], LORAS["turbo"]["qwen"]],
+                          checkpoints=[SAM3]))
     assert status.runnable and not status.missing_loras and status.can_mask_by_name
     assert status.summary() == ""
 
@@ -37,12 +38,13 @@ def test_everything_there():
 def test_missing_lora_and_sam_still_run():
     status = _check(_caps())
     assert status.runnable
-    assert status.missing_loras == ["consistency"]
+    assert status.missing_loras == ["consistency", "turbo"]
     assert not status.can_mask_by_name
 
 
 def test_lora_in_another_folder_is_renamed():
-    status = _check(_caps(loras=["QWEN\\qwen-image-2.1-consistency.safetensors"]))
+    status = _check(_caps(loras=["QWEN\\qwen-image-2.1-consistency.safetensors",
+                                 LORAS["turbo"]["qwen"]]))
     assert not status.missing_loras
     assert status.renames[LORAS["consistency"]["qwen"]] == "QWEN\\qwen-image-2.1-consistency.safetensors"
 

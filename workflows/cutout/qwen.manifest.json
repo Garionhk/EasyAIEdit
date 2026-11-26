@@ -36,8 +36,14 @@
       "prompt"
     ],
     "seed": [
-      "sampler",
-      "seed"
+      [
+        "sampler",
+        "seed"
+      ],
+      [
+        "turbo_noise",
+        "noise_seed"
+      ]
     ],
     "steps": [
       "sampler",
@@ -46,7 +52,10 @@
   },
   "switches": {
     "use_consistency": "use_consistency",
-    "use_turbo": "use_turbo",
+    "use_turbo": [
+      "use_turbo",
+      "turbo_path"
+    ],
     "mask_by_name": "mask_source"
   }
 }

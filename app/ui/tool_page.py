@@ -136,11 +136,14 @@ class ToolPage(QWidget):
             col.addLayout(engines)
 
         # Pictures
-        for key, label in self.tool.images:
-            zone = DropZone(t(label), IMAGE_KINDS, compact=len(self.tool.images) > 1)
+        for index, (key, label) in enumerate(self.tool.images, start=1):
+            zone = DropZone(t(label, n=index), IMAGE_KINDS,
+                            compact=len(self.tool.images) > 1)
             zone.changed.connect(lambda path, k=key: self._on_image(k, path))
             self._zones[key] = zone
             col.addWidget(zone)
+
+        self._update_slots()
 
         # The tool's own questions
         self._dependent: list = []
@@ -252,7 +255,8 @@ class ToolPage(QWidget):
         if f.kind == "text":
             box = QPlainTextEdit()
             box.setPlainText(str(f.default))
-            box.setFixedHeight(84)
+            # A free prompt gets room to be written in.
+            box.setFixedHeight(150 if f.key == "prompt" else 84)
             return box
         if f.kind == "line":
             box = QLineEdit(str(f.default))
@@ -397,7 +401,19 @@ class ToolPage(QWidget):
                 self._inputs[f.key].setVisible(engine in f.engines)
         self._refresh_status()
 
+    def _update_slots(self) -> None:
+        """Optional picture slots appear one at a time: the next empty one is
+        shown once the one before it is filled, so ten slots do not fill the
+        page before anyone has added a picture."""
+        if not self.tool.optional_images:
+            return
+        previous_filled = True
+        for zone in self._zones.values():
+            zone.setVisible(previous_filled or bool(zone.path()))
+            previous_filled = bool(zone.path())
+
     def _on_image(self, key: str, path: str) -> None:
+        self._update_slots()
         if key == "image_in" and self.canvas is not None:
             self.canvas.set_photo(path)
             self.canvas.set_brush_size(self.brush_size.value())

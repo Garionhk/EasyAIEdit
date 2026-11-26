@@ -44,13 +44,34 @@ class WorkflowError(Exception):
 class Workflow:
     path: Path
     graph: dict
+    #: key -> [node, input], or a list of them when one value goes to several
+    #: places (the seed reaches both samplers).
     bindings: dict[str, list]
-    switches: dict[str, str]
+    #: key -> switch node id, or a list of ids flipped together.
+    switches: dict[str, str | list]
     tool: str = ""
     engine: str = ""
+    #: Picture bindings that may be left empty: their loader is then removed,
+    #: along with every link to it.
+    optional: tuple[str, ...] = ()
 
     def has(self, key: str) -> bool:
         return key in self.bindings or key in self.switches
+
+
+def binding_targets(target) -> list[tuple[str, str]]:
+    """A binding's places, whether written as one [node, input] or several."""
+    if not target:
+        return []
+    if isinstance(target[0], str):
+        return [(target[0], target[1])]
+    return [(node_id, input_name) for node_id, input_name in target]
+
+
+def switch_targets(target) -> list[str]:
+    if not target:
+        return []
+    return [target] if isinstance(target, str) else list(target)
 
 
 @dataclass
@@ -77,6 +98,7 @@ def load(path: Path | str) -> Workflow:
         switches=dict(manifest.get("switches") or {}),
         tool=manifest.get("tool", ""),
         engine=manifest.get("engine", ""),
+        optional=tuple(manifest.get("optional") or ()),
     )
 
 
@@ -97,31 +119,42 @@ def apply(workflow: Workflow, values: dict) -> tuple[dict, Report]:
         if value is None:
             continue
         if key in workflow.switches:
-            node = graph.get(workflow.switches[key])
-            if node is None:
+            nodes = [graph.get(n) for n in switch_targets(workflow.switches[key])]
+            nodes = [n for n in nodes if n is not None]
+            if not nodes:
                 report.skipped.append(key)
                 continue
-            node["inputs"]["switch"] = bool(value)
+            for node in nodes:
+                node["inputs"]["switch"] = bool(value)
             report.applied.append(key)
             continue
-        target = workflow.bindings.get(key)
-        if not target:
-            report.skipped.append(key)
-            continue
-        node_id, input_name = target
-        node = graph.get(node_id)
-        if node is None:
-            report.skipped.append(key)
-            continue
-        inputs = node.setdefault("inputs", {})
-        if is_link(inputs.get(input_name)):
-            report.skipped.append(key)
-            continue
-        inputs[input_name] = value
-        report.applied.append(key)
+        written = False
+        for node_id, input_name in binding_targets(workflow.bindings.get(key)):
+            node = graph.get(node_id)
+            if node is None:
+                continue
+            inputs = node.setdefault("inputs", {})
+            if is_link(inputs.get(input_name)):
+                continue
+            inputs[input_name] = value
+            written = True
+        (report.applied if written else report.skipped).append(key)
+    for key in workflow.optional:
+        if not values.get(key):
+            for node_id, _ in binding_targets(workflow.bindings.get(key)):
+                remove_node(graph, node_id)
     resolve_switches(graph)
     prune(graph)
     return graph, report
+
+
+def remove_node(graph: dict, node_id: str) -> None:
+    """Take a node out, and every input that was linked to it."""
+    graph.pop(node_id, None)
+    for other in graph.values():
+        inputs = other.get("inputs", {})
+        for name in [n for n, v in inputs.items() if is_link(v) and v[0] == node_id]:
+            del inputs[name]
 
 
 def resolve_switches(graph: dict) -> None:
