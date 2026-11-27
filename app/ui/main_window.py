@@ -167,7 +167,13 @@ class MainWindow(QMainWindow):
         if survey.error:
             self.engine_label.setText(survey.error)
         else:
-            self.engine_label.setText(t("AI engine: ready ({server})", server=self.cfg.server))
+            text = t("AI engine: ready ({server})", server=self.cfg.server)
+            if survey.comfyui_version:
+                text += f"  ·  ComfyUI {survey.comfyui_version}"
+            note = survey.version_note()
+            if note:
+                text += "\n" + note
+            self.engine_label.setText(text)
         self._set_survey(survey)
 
     def _set_survey(self, survey) -> None:

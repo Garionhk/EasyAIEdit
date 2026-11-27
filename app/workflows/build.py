@@ -419,7 +419,11 @@ def _caption_clip(g: Graph, engine: str) -> list:
 
 def _generate(g: Graph, node_id: str, clip: list, image: list, max_length: int,
               temperature: float) -> list:
-    g.add(node_id, "TextGenerate", "Read the picture", clip=clip, image=image,
+    """The vision model reading a picture. TextGenerateV2 (ComfyUI 0.44+):
+    0.45.0 marks the original TextGenerate deprecated, and the new one takes
+    its pictures through an autogrow group instead of a single "image"."""
+    g.add(node_id, "TextGenerateV2", "Read the picture", clip=clip,
+          **{"images.image1": image},
           prompt="", max_length=max_length, sampling_mode="on",
           **{"sampling_mode.temperature": temperature, "sampling_mode.top_k": 64,
              "sampling_mode.top_p": 0.95, "sampling_mode.min_p": 0.05,

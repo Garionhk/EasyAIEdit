@@ -19,3 +19,48 @@ def test_shipped_workflows_are_copied_out(tmp_path):
 
 def test_same_folder_is_left_alone(tmp_path):
     assert copy_shipped_workflows(tmp_path, tmp_path) == 0
+
+
+# --- the ComfyUI version EasyAIEdit is made for -------------------------------
+
+import glob  # noqa: E402
+import json  # noqa: E402
+
+from app import COMFYUI_VERSION, version_tuple  # noqa: E402
+
+
+def test_made_for_comfyui_0_45():
+    assert COMFYUI_VERSION == "0.45.0"
+    assert version_tuple("0.43.0") < version_tuple("0.45.0") < version_tuple("v0.46.1")
+    assert version_tuple("") == ()
+
+
+def test_no_workflow_uses_the_deprecated_textgenerate():
+    """0.45.0 marks TextGenerate deprecated in favour of TextGenerateV2."""
+    for path in glob.glob("workflows/*/*.json"):
+        if path.endswith(".manifest.json"):
+            continue
+        for node in json.load(open(path, encoding="utf-8")).values():
+            assert node["class_type"] != "TextGenerate", path
+            if node["class_type"] == "TextGenerateV2":
+                assert "images.image1" in node["inputs"] and "image" not in node["inputs"]
+
+
+def test_old_comfyui_is_named_not_blamed_on_an_add_on():
+    from app.preflight import Status, Survey
+    assert Survey(comfyui_version="0.43.0").comfyui_outdated
+    assert "0.45.0" in Survey(comfyui_version="0.43.0").version_note()
+    assert not Survey(comfyui_version="0.45.0").comfyui_outdated
+    assert not Survey(comfyui_version="").comfyui_outdated        # unknown: say nothing
+    text = Status(unknown_nodes=["TextGenerateV2"]).summary()
+    assert "ComfyUI 0.45.0 or newer" in text and "add-on" not in text
+    assert "ausboss-nodes" in Status(unknown_nodes=["AUSBOSS_NODES_StitchInpaint"]).summary()
+
+
+def test_setup_reads_the_installed_version(tmp_path):
+    from setup.steps import installed_comfyui_version
+    (tmp_path / "ComfyUI").mkdir()
+    (tmp_path / "ComfyUI" / "comfyui_version.py").write_text(
+        '# generated\n__version__ = "0.45.0"\n', encoding="utf-8")
+    assert installed_comfyui_version(tmp_path) == "0.45.0"
+    assert installed_comfyui_version(tmp_path / "nowhere") == ""

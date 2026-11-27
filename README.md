@@ -42,6 +42,12 @@ You need EasyAI's ComfyUI, an NVIDIA card (16 GB is comfortable), and the
 Qwen Image 2.1 models. FLUX 3 Klein is optional and needs a Hugging Face token,
 because its files are gated.
 
+**ComfyUI version:** EasyAIEdit is made for **ComfyUI 0.45.0**, the version EasyAI
+installs. Find objects and Outpaint use ComfyUI's `TextGenerateV2` node, which
+arrived in 0.44.0; 0.45.0 marks the older `TextGenerate` deprecated. On an older
+ComfyUI those two say "Needs ComfyUI 0.45.0 or newer", the engine line shows the
+version, and EasyAIEdit Setup warns. Update ComfyUI with EasyAI Setup.
+
 ## Running it from source
 
 ```

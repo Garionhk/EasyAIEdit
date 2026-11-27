@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app import COMFYUI_VERSION, version_tuple
 from app.comfy import objectinfo
 from app.comfy.client import ComfyClient, PromptRejected
 from app.i18n import t
@@ -47,9 +48,15 @@ class Status:
         if self.error:
             return self.error
         if self.unknown_nodes:
-            packs = sorted({objectinfo.pack_for(n) or n for n in self.unknown_nodes})
+            packs = sorted({objectinfo.pack_for(n) for n in self.unknown_nodes} - {""})
+            core = sorted({n for n in self.unknown_nodes if not objectinfo.pack_for(n)})
+            if core and not packs:
+                # Not an add-on: a node ComfyUI itself gained in a later version.
+                return t("Needs ComfyUI {version} or newer (missing {nodes}). Update "
+                         "ComfyUI with EasyAI Setup.", version=COMFYUI_VERSION,
+                         nodes=", ".join(core))
             return t("Needs add-on: {names}. Run EasyAIEdit Setup, then restart ComfyUI.",
-                     names=", ".join(packs))
+                     names=", ".join(packs + core))
         if self.missing_models:
             return t("Missing model: {files}", files=", ".join(self.missing_models))
         notes = []
@@ -66,6 +73,21 @@ class Survey:
     #: (tool key, engine) -> Status
     statuses: dict = field(default_factory=dict)
     error: str = ""
+    #: The connected ComfyUI's version, as it reports it ("" if it did not).
+    comfyui_version: str = ""
+
+    @property
+    def comfyui_outdated(self) -> bool:
+        """Older than the ComfyUI EasyAI installs and the workflows are built for."""
+        have = version_tuple(self.comfyui_version)
+        return bool(have) and have < version_tuple(COMFYUI_VERSION)
+
+    def version_note(self) -> str:
+        if not self.comfyui_outdated:
+            return ""
+        return t("This ComfyUI is {have}; EasyAIEdit is made for {want}, the one EasyAI "
+                 "installs. Update ComfyUI with EasyAI Setup.",
+                 have=self.comfyui_version, want=COMFYUI_VERSION)
 
     def get(self, tool: str, engine: str) -> Status:
         if self.error:
@@ -136,7 +158,7 @@ def survey(client: ComfyClient, workflow_dir: Path) -> Survey:
     caps = objectinfo.fetch(client, refresh=True)
     if not caps.available:
         return Survey(error=caps.error or t("ComfyUI is not answering."))
-    result = Survey()
+    result = Survey(comfyui_version=comfyui_version(client))
     for tool in TOOLS:
         for engine in tool.engines:
             path = wf.find(workflow_dir, tool.key, engine)
@@ -147,10 +169,23 @@ def survey(client: ComfyClient, workflow_dir: Path) -> Survey:
     return result
 
 
+def comfyui_version(client: ComfyClient) -> str:
+    """The version ComfyUI reports, or "" when it will not say."""
+    try:
+        return str(client.system_stats().get("system", {}).get("comfyui_version", ""))
+    except Exception:
+        return ""
+
+
 def explain_rejection(error: PromptRejected) -> str:
     if error.missing_nodes:
+        nodes = sorted(set(error.missing_nodes))
+        if not any(objectinfo.pack_for(n) for n in nodes):
+            return t("Needs ComfyUI {version} or newer (missing {nodes}). Update "
+                     "ComfyUI with EasyAI Setup.", version=COMFYUI_VERSION,
+                     nodes=", ".join(nodes))
         return t("ComfyUI does not have: {nodes}. Run EasyAIEdit Setup, then restart ComfyUI.",
-                 nodes=", ".join(sorted(set(error.missing_nodes))))
+                 nodes=", ".join(nodes))
     if error.missing_models:
         return t("ComfyUI cannot find: {files}",
                  files=", ".join(sorted(set(error.missing_models))))

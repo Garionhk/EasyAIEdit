@@ -19,6 +19,7 @@ from pathlib import Path
 from app.comfy import objectinfo
 from app.comfy.client import ComfyClient
 from app.i18n import t
+from app import COMFYUI_VERSION, version_tuple
 from app.paths import APP_FOLDER, resource_dir
 from app.setup import nodes as node_setup
 from setup import models as model_setup
@@ -120,6 +121,20 @@ def read_easyai_settings(easyai_dir: Path) -> dict:
     return {key: stored[key] for key in
             ("comfyui_dir", "comfyui_launcher", "comfyui_server")
             if stored.get(key)}
+
+
+def installed_comfyui_version(comfyui_dir: Path | str) -> str:
+    """The version of the ComfyUI in this folder, read from its own file."""
+    root = Path(comfyui_dir)
+    for candidate in (root / "ComfyUI" / "comfyui_version.py", root / "comfyui_version.py"):
+        try:
+            text = candidate.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            if line.strip().startswith("__version__"):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    return ""
 
 
 def custom_nodes_dir(comfyui_dir: Path | str) -> Path:
@@ -296,6 +311,17 @@ class Installer:
         if self.settings.get("comfyui_dir"):
             self._say(t("  ComfyUI is at {path}",
                         path=self.settings["comfyui_dir"]))
+            version = installed_comfyui_version(self.settings["comfyui_dir"])
+            if version:
+                self._say(t("  ComfyUI version {version}", version=version))
+            if version and version_tuple(version) < version_tuple(COMFYUI_VERSION):
+                # Not fatal: most tools still run. Find objects and Outpaint need
+                # nodes ComfyUI only gained later, and preflight will say so.
+                message = t("ComfyUI is {have}, older than the {want} EasyAIEdit is "
+                            "made for. Update it with EasyAI Setup.",
+                            have=version, want=COMFYUI_VERSION)
+                self._say(f"  !! {message}")
+                self.report.failed.append(message)
         else:
             # Not fatal. The program asks for it on first run, and its Settings
             # window tests the answer as it is typed.

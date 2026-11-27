@@ -42,13 +42,13 @@
     }
   },
   "list": {
-    "class_type": "TextGenerate",
+    "class_type": "TextGenerateV2",
     "inputs": {
       "clip": [
         "clip",
         0
       ],
-      "image": [
+      "images.image1": [
         "small",
         0
       ],
