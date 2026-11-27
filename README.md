@@ -33,7 +33,7 @@ Get the latest from [Releases](https://github.com/Garionhk/EasyAIEdit/releases).
 
 **EasyAIEdit Setup.exe** is the easy way. Run it, point it at your EasyAI folder, and it:
 - puts EasyAIEdit.exe beside EasyAI.exe
-- installs the AusBoss nodes into ComfyUI
+- installs the AusBoss nodes (release v2.28.1, the version the workflows are tested with) into ComfyUI
 - downloads whatever models are missing
 
 The zip holds the same program, ready to run as it is. Neither one needs Python.

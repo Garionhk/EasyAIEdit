@@ -52,6 +52,10 @@ class Pack:
     #: False for add-ons the workflow can run without. Spectrum only speeds the
     #: Turbo path up; refusing to start without it would be wrong.
     required: bool = True
+    #: A release tag to install instead of whatever the default branch holds
+    #: today, so a fresh install gets the version the workflows were tested
+    #: with, not one that changed a node's inputs last night.
+    tag: str = ""
 
 
 REQUIRED: tuple[Pack, ...] = (
@@ -60,6 +64,10 @@ REQUIRED: tuple[Pack, ...] = (
         # either way is recognised as the same pack.
         name="ausboss-nodes",
         url="https://github.com/ausboss/ComfyUI-AusBoss",
+        # Tested with EasyAIEdit 1.2.0 on ComfyUI 0.43.0 and checked against
+        # 0.45.0. Commits after it touch only the canvas JavaScript and Edit
+        # Lock, which no workflow here uses.
+        tag="v2.28.1",
         provides=("AUSBOSS_NODES_CropForInpaint", "AUSBOSS_NODES_StitchInpaint",
                   "AUSBOSS_NODES_TiledUpscale", "AUSBOSS_NODES_MaskByName"),
         why=N("Crop and stitch around the mask, tiled upscaling and Mask by "
@@ -291,8 +299,10 @@ class Installer:
         directly inside the custom_nodes entry, not one level down.
         """
         last: Exception | None = None
-        for branch in _BRANCHES:
-            url = f"{pack.url.rstrip('/')}/archive/refs/heads/{branch}.zip"
+        base = pack.url.rstrip("/")
+        refs = ([f"{base}/archive/refs/tags/{pack.tag}.zip"] if pack.tag else
+                [f"{base}/archive/refs/heads/{branch}.zip" for branch in _BRANCHES])
+        for url in refs:
             try:
                 response = requests.get(url, timeout=_ZIP_TIMEOUT)
                 response.raise_for_status()
@@ -341,7 +351,8 @@ class Installer:
         here reads, and the AusBoss pack's own files are a fraction of its
         history.
         """
-        self._git(self.nodes_dir, "clone", "--depth", "1", pack.url, pack.name)
+        branch = ["--branch", pack.tag] if pack.tag else []
+        self._git(self.nodes_dir, "clone", "--depth", "1", *branch, pack.url, pack.name)
 
     def _head(self, folder: Path) -> str:
         try:

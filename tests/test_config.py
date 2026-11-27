@@ -64,3 +64,23 @@ def test_setup_reads_the_installed_version(tmp_path):
         '# generated\n__version__ = "0.45.0"\n', encoding="utf-8")
     assert installed_comfyui_version(tmp_path) == "0.45.0"
     assert installed_comfyui_version(tmp_path / "nowhere") == ""
+
+
+def test_ausboss_is_pinned_to_a_tested_release(monkeypatch, tmp_path):
+    """Setup installs AusBoss v2.28.1, not whatever main holds that day."""
+    from app.setup import nodes
+    pack = nodes.REQUIRED[0]
+    assert pack.tag == "v2.28.1"
+    asked = []
+
+
+    def fake_get(url, timeout):
+        asked.append(url)
+        raise nodes.requests.RequestException("offline")
+
+    monkeypatch.setattr(nodes.requests, "get", fake_get)
+    try:
+        nodes.Installer(tmp_path)._download_zip(pack, tmp_path / "x")
+    except nodes.requests.RequestException:
+        pass
+    assert asked == ["https://github.com/ausboss/ComfyUI-AusBoss/archive/refs/tags/v2.28.1.zip"]
