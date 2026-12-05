@@ -3,6 +3,8 @@
 Photo edits with **Qwen Image 2.1** and **FLUX 3 Klein**, running on the ComfyUI that
 [EasyAI](https://github.com/Garionhk/EasyAI) installed. Ten tools, each its own page in the left-hand list:
 
+📺 Video walkthrough: https://youtu.be/dyJ3Jgx1m4E
+
 | Tool | What it does | Engines |
 |---|---|---|
 | ✨ Restore + Upscale | Cleans up a blurry, noisy or old photo and enlarges it to up to 8 MP, redrawn in tiles | Qwen, Klein |
