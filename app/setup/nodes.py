@@ -65,8 +65,8 @@ REQUIRED: tuple[Pack, ...] = (
         name="ausboss-nodes",
         url="https://github.com/ausboss/ComfyUI-AusBoss",
         # Tested with EasyAIEdit 1.2.0 on ComfyUI 0.43.0 and checked against
-        # 0.45.0. Commits after it touch only the canvas JavaScript and Edit
-        # Lock, which no workflow here uses.
+        # 0.45.0 and 0.48.2 (EasyAIEdit 1.3.0). Commits after it touch only
+        # the canvas JavaScript and Edit Lock, which no workflow here uses.
         tag="v2.28.1",
         provides=("AUSBOSS_NODES_CropForInpaint", "AUSBOSS_NODES_StitchInpaint",
                   "AUSBOSS_NODES_TiledUpscale", "AUSBOSS_NODES_MaskByName"),

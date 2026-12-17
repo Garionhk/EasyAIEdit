@@ -44,11 +44,19 @@ You need EasyAI's ComfyUI, an NVIDIA card (16 GB is comfortable), and the
 Qwen Image 2.1 models. FLUX 3 Klein is optional and needs a Hugging Face token,
 because its files are gated.
 
-**ComfyUI version:** EasyAIEdit is made for **ComfyUI 0.45.0**, the version EasyAI
-installs. Find objects and Outpaint use ComfyUI's `TextGenerateV2` node, which
-arrived in 0.44.0; 0.45.0 marks the older `TextGenerate` deprecated. On an older
-ComfyUI those two say "Needs ComfyUI 0.45.0 or newer", the engine line shows the
-version, and EasyAIEdit Setup warns. Update ComfyUI with EasyAI Setup.
+**ComfyUI version:** EasyAIEdit is made for **ComfyUI 0.48.2**, the version EasyAI
+1.3.0 installs and every Easy* program now shares. Find objects and Outpaint use
+ComfyUI's `TextGenerateV2` node, which arrived in 0.44.0; 0.45.0 marks the older
+`TextGenerate` deprecated. On an older ComfyUI the engine line shows the version
+and says EasyAIEdit is made for 0.48.2, and EasyAIEdit Setup warns. Update
+ComfyUI with EasyAI Setup.
+
+## What's new in v1.3.0
+
+- **ComfyUI 0.48.2.** EasyAIEdit now targets the same ComfyUI as EasyAI 1.3.0
+  and the rest of the Easy* programs, so one EasyAI Setup run keeps them all in
+  step. All 19 of its workflows were checked against 0.48.2; nothing in them
+  had to change. The AusBoss nodes stay at v2.28.1.
 
 ## Running it from source
 

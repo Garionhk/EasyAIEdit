@@ -29,9 +29,10 @@ import json  # noqa: E402
 from app import COMFYUI_VERSION, version_tuple  # noqa: E402
 
 
-def test_made_for_comfyui_0_45():
-    assert COMFYUI_VERSION == "0.45.0"
-    assert version_tuple("0.43.0") < version_tuple("0.45.0") < version_tuple("v0.46.1")
+def test_made_for_comfyui_0_48_2():
+    """The ComfyUI EasyAI 1.3.0 installs, shared by every Easy* program."""
+    assert COMFYUI_VERSION == "0.48.2"
+    assert version_tuple("0.45.0") < version_tuple("0.48.2") < version_tuple("v0.49.1")
     assert version_tuple("") == ()
 
 
@@ -49,11 +50,12 @@ def test_no_workflow_uses_the_deprecated_textgenerate():
 def test_old_comfyui_is_named_not_blamed_on_an_add_on():
     from app.preflight import Status, Survey
     assert Survey(comfyui_version="0.43.0").comfyui_outdated
-    assert "0.45.0" in Survey(comfyui_version="0.43.0").version_note()
-    assert not Survey(comfyui_version="0.45.0").comfyui_outdated
+    assert Survey(comfyui_version="0.45.0").comfyui_outdated
+    assert "0.48.2" in Survey(comfyui_version="0.45.0").version_note()
+    assert not Survey(comfyui_version="0.48.2").comfyui_outdated
     assert not Survey(comfyui_version="").comfyui_outdated        # unknown: say nothing
     text = Status(unknown_nodes=["TextGenerateV2"]).summary()
-    assert "ComfyUI 0.45.0 or newer" in text and "add-on" not in text
+    assert "ComfyUI 0.48.2 or newer" in text and "add-on" not in text
     assert "ausboss-nodes" in Status(unknown_nodes=["AUSBOSS_NODES_StitchInpaint"]).summary()
 
 
